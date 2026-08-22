@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VERSTA</title>
+
+    <!-- Leaflet -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            color: #222;
+        }
+
+        header {
+            height: 64px;
+            background: white;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 25px auto;
+            padding: 0 20px;
+        }
+
+        .search {
+            margin-bottom: 15px;
+        }
+
+        .search input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 1px solid #ccc;
+            border-radius: 14px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .search input:focus {
+            border-color: #222;
+        }
+
+        #map {
+            width: 100%;
+            height: 550px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            background: #222;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .secondary {
+            background: white;
+            color: #222;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">VERSTA</div>
+</header>
+
+<main class="container">
+
+    <div class="search">
+        <input
+            type="text"
+            placeholder="🔍 Куда направляемся?"
+        >
+    </div>
+
+    <!-- Карта -->
+    <div id="map"></div>
+
+    <div class="buttons">
+
+        <button id="locationButton">
+            📍 Моё местоположение
+        </button>
+
+        <button>
+            🛣️ Построить маршрут
+        </button>
+
+        <button class="secondary">
+            ✚ Создать свой маршрут
+        </button>
+
+    </div>
+
+</main>
+
+<!-- Leaflet JavaScript -->
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+</script>
+
+<script>
+
+    // Создаём карту
+    const map = L.map('map').setView([47.0945, 51.9236], 13);
+
+    // Подключаем OpenStreetMap
+    L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            attribution: '&copy; OpenStreetMap contributors'
+        }
+    ).addTo(map);
+
+
+    // Переменная для нашей точки
+    let userMarker = null;
+
+
+    // Кнопка "Моё местоположение"
+    document
+        .getElementById('locationButton')
+        .addEventListener('click', function () {
+
+            // Проверяем поддержку геолокации
+            if (!navigator.geolocation) {
+                alert('Ваш браузер не поддерживает определение местоположения.');
+                return;
+            }
+
+            // Получаем местоположение
+            navigator.geolocation.getCurrentPosition(
+
+                // Если всё получилось
+                function (position) {
+
+                    const latitude = position.coords.latitude;
+                    const longitude = position.coords.longitude;
+
+                    // Перемещаем карту к пользователю
+                    map.setView(
+                        [latitude, longitude],
+                        16
+                    );
+
+                    // Если старая точка существует — удаляем её
+                    if (userMarker) {
+                        map.removeLayer(userMarker);
+                    }
+
+                    // Создаём новую точку
+                    userMarker = L.marker([
+                        latitude,
+                        longitude
+                    ]).addTo(map);
+
+                    // Подпись точки
+                    userMarker.bindPopup(
+                        '📍 Вы находитесь здесь'
+                    ).openPopup();
+
+                },
+
+                // Если произошла ошибка
+                function (error) {
+
+                    if (error.code === 1) {
+                        alert('Разрешите VERSTA доступ к вашему местоположению.');
+                    }
+
+                    else if (error.code === 2) {
+                        alert('Не удалось определить местоположение.');
+                    }
+
+                    else if (error.code === 3) {
+                        alert('Определение местоположения заняло слишком много времени.');
+                    }
+
+                }
+
+            );
+
+        });
+
+</script>
