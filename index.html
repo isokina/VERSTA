@@ -2,160 +2,450 @@
 <html lang="ru">
 
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
     <title>VERSTA</title>
 
+
     <!-- Leaflet -->
+
     <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    />
+    >
+
 
     <style>
+
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
 
+
         body {
+
             font-family: Arial, sans-serif;
+
             background: #f5f5f5;
+
             color: #222;
+
         }
+
+
+        /* =========================
+           HEADER
+        ========================= */
 
         header {
+
             height: 64px;
+
             background: white;
+
             display: flex;
+
             align-items: center;
+
             padding: 0 24px;
+
             border-bottom: 1px solid #ddd;
+
         }
+
 
         .logo {
+
             font-size: 26px;
+
             font-weight: 800;
+
             letter-spacing: 1px;
+
         }
+
+
+        /* =========================
+           CONTAINER
+        ========================= */
 
         .container {
+
             max-width: 1200px;
+
             margin: 25px auto;
+
             padding: 0 20px;
+
         }
 
-        /* Поиск */
+
+        /* =========================
+           SEARCH
+        ========================= */
 
         .search {
+
             display: flex;
+
             gap: 10px;
+
             margin-bottom: 10px;
+
         }
+
 
         .search input {
+
             flex: 1;
+
             width: 100%;
+
             padding: 15px 20px;
+
             border: 1px solid #ccc;
+
             border-radius: 14px;
+
             font-size: 16px;
+
             outline: none;
+
         }
+
 
         .search input:focus {
+
             border-color: #222;
+
         }
+
 
         .search button {
+
             padding: 0 22px;
+
             border: none;
+
             border-radius: 14px;
+
             background: #222;
+
             color: white;
+
             font-size: 15px;
+
             cursor: pointer;
+
         }
+
 
         .search button:hover {
+
             opacity: 0.85;
+
         }
 
-        /* Результаты поиска */
+
+        /* =========================
+           SEARCH RESULTS
+        ========================= */
 
         #searchResults {
+
             background: white;
+
             border-radius: 12px;
+
             margin-bottom: 15px;
+
             overflow: hidden;
+
         }
+
 
         .search-result {
+
             padding: 13px 15px;
-            cursor: pointer;
+
             border-bottom: 1px solid #eee;
-            font-size: 14px;
+
         }
+
 
         .search-result:last-child {
+
             border-bottom: none;
+
         }
 
-        .search-result:hover {
-            background: #f2f2f2;
+
+        .search-result-title {
+
+            font-size: 15px;
+
+            font-weight: bold;
+
+            margin-bottom: 5px;
+
         }
 
-        /* Карта */
+
+        .search-result-address {
+
+            font-size: 13px;
+
+            color: #777;
+
+            margin-bottom: 10px;
+
+        }
+
+
+        .result-buttons {
+
+            display: flex;
+
+            gap: 8px;
+
+        }
+
+
+        .result-buttons button {
+
+            padding: 7px 12px;
+
+            border: none;
+
+            border-radius: 8px;
+
+            cursor: pointer;
+
+            background: #222;
+
+            color: white;
+
+        }
+
+
+        .result-buttons button:hover {
+
+            opacity: 0.85;
+
+        }
+
+
+        .result-buttons .secondary {
+
+            background: #eee;
+
+            color: #222;
+
+        }
+
+
+        /* =========================
+           ROUTE INFO
+        ========================= */
+
+        #routeInfo {
+
+            display: none;
+
+            background: white;
+
+            border-radius: 14px;
+
+            padding: 15px;
+
+            margin-bottom: 15px;
+
+        }
+
+
+        .route-title {
+
+            font-size: 18px;
+
+            font-weight: bold;
+
+            margin-bottom: 8px;
+
+        }
+
+
+        .route-details {
+
+            display: flex;
+
+            gap: 25px;
+
+            color: #555;
+
+        }
+
+
+        /* =========================
+           MAP
+        ========================= */
 
         #map {
+
             width: 100%;
+
             height: 550px;
+
             border-radius: 20px;
+
             overflow: hidden;
+
         }
 
-        /* Кнопки */
+
+        /* =========================
+           BUTTONS
+        ========================= */
 
         .buttons {
+
             display: flex;
+
             gap: 10px;
+
             margin-top: 15px;
+
             flex-wrap: wrap;
+
         }
+
 
         .buttons button {
+
             padding: 13px 18px;
+
             border: none;
+
             border-radius: 12px;
+
             background: #222;
+
             color: white;
+
             font-size: 15px;
+
             cursor: pointer;
+
         }
+
 
         .buttons button:hover {
+
             opacity: 0.85;
+
         }
 
+
         .secondary {
+
             background: white !important;
+
             color: #222 !important;
+
             border: 1px solid #ddd !important;
+
         }
+
+
+        /* =========================
+           SELECTED POINTS
+        ========================= */
+
+        #selectedPoints {
+
+            background: white;
+
+            border-radius: 14px;
+
+            padding: 15px;
+
+            margin-bottom: 15px;
+
+        }
+
+
+        .point {
+
+            margin-bottom: 8px;
+
+        }
+
+
+        .point span {
+
+            font-weight: bold;
+
+        }
+
+
+        /* =========================
+           MOBILE
+        ========================= */
+
+        @media (max-width: 600px) {
+
+            .search {
+
+                flex-direction: column;
+
+            }
+
+
+            .search button {
+
+                padding: 13px;
+
+            }
+
+
+            #map {
+
+                height: 450px;
+
+            }
+
+        }
+
     </style>
+
 </head>
+
 
 <body>
 
+
 <header>
-    <div class="logo">VERSTA</div>
+
+    <div class="logo">
+        VERSTA
+    </div>
+
 </header>
+
 
 <main class="container">
 
-    <!-- Поиск -->
+
+    <!-- =========================
+         SEARCH
+    ========================= -->
 
     <div class="search">
 
@@ -171,17 +461,79 @@
 
     </div>
 
-    <!-- Результаты поиска -->
+
+    <!-- SEARCH RESULTS -->
 
     <div id="searchResults"></div>
 
 
-    <!-- Карта -->
+    <!-- =========================
+         SELECTED POINTS
+    ========================= -->
+
+    <div id="selectedPoints">
+
+        <div class="point">
+
+            <span>A:</span>
+
+            <span id="pointA">
+                не выбрана
+            </span>
+
+        </div>
+
+
+        <div class="point">
+
+            <span>B:</span>
+
+            <span id="pointB">
+                не выбрана
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         ROUTE INFO
+    ========================= -->
+
+    <div id="routeInfo">
+
+        <div class="route-title">
+            🛣️ Маршрут VERSTA
+        </div>
+
+
+        <div class="route-details">
+
+            <div id="routeDistance">
+                📏 —
+            </div>
+
+
+            <div id="routeDuration">
+                ⏱️ —
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         MAP
+    ========================= -->
 
     <div id="map"></div>
 
 
-    <!-- Основные кнопки -->
+    <!-- =========================
+         BUTTONS
+    ========================= -->
 
     <div class="buttons">
 
@@ -189,15 +541,21 @@
             📍 Моё местоположение
         </button>
 
+
         <button id="routeButton">
             🛣️ Построить маршрут
         </button>
 
-        <button id="customRouteButton" class="secondary">
-            ✚ Создать свой маршрут
+
+        <button
+            id="clearButton"
+            class="secondary"
+        >
+            ✕ Очистить
         </button>
 
     </div>
+
 
 </main>
 
@@ -211,155 +569,100 @@
 
 <script>
 
-    // ==========================================
+
+    // ==================================================
     // КАРТА
-    // ==========================================
+    // ==================================================
+
 
     const map = L.map('map').setView(
+
         [47.0945, 51.9236],
+
         13
+
     );
 
 
-    // OpenStreetMap
-
     L.tileLayer(
+
         'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+
         {
-            attribution: '&copy; OpenStreetMap contributors'
+
+            attribution:
+                '&copy; OpenStreetMap contributors'
+
         }
+
     ).addTo(map);
 
 
-    // ==========================================
-    // МЕСТОПОЛОЖЕНИЕ ПОЛЬЗОВАТЕЛЯ
-    // ==========================================
+
+    // ==================================================
+    // ПЕРЕМЕННЫЕ
+    // ==================================================
+
 
     let userMarker = null;
 
-
-    document
-        .getElementById('locationButton')
-        .addEventListener('click', function () {
-
-            if (!navigator.geolocation) {
-
-                alert(
-                    'Ваш браузер не поддерживает определение местоположения.'
-                );
-
-                return;
-            }
-
-
-            navigator.geolocation.getCurrentPosition(
-
-                function (position) {
-
-                    const latitude =
-                        position.coords.latitude;
-
-                    const longitude =
-                        position.coords.longitude;
-
-
-                    // Перемещаем карту
-
-                    map.setView(
-                        [latitude, longitude],
-                        16
-                    );
-
-
-                    // Удаляем старую точку
-
-                    if (userMarker) {
-
-                        map.removeLayer(
-                            userMarker
-                        );
-
-                    }
-
-
-                    // Создаём новую точку
-
-                    userMarker = L.marker([
-                        latitude,
-                        longitude
-                    ]).addTo(map);
-
-
-                    userMarker
-                        .bindPopup(
-                            '📍 Вы находитесь здесь'
-                        )
-                        .openPopup();
-
-                },
-
-
-                function (error) {
-
-                    if (error.code === 1) {
-
-                        alert(
-                            'Разрешите VERSTA доступ к вашему местоположению.'
-                        );
-
-                    }
-
-                    else if (error.code === 2) {
-
-                        alert(
-                            'Не удалось определить местоположение.'
-                        );
-
-                    }
-
-                    else if (error.code === 3) {
-
-                        alert(
-                            'Определение местоположения заняло слишком много времени.'
-                        );
-
-                    }
-
-                }
-
-            );
-
-        });
-
-
-    // ==========================================
-    // ПОИСК
-    // ==========================================
-
-    const searchInput =
-        document.getElementById('searchInput');
-
-    const searchButton =
-        document.getElementById('searchButton');
-
-    const searchResults =
-        document.getElementById('searchResults');
-
-
-    // Маркеры результатов поиска
-
     let searchMarkers = [];
 
+    let routeLine = null;
 
-    // Функция поиска
+    let pointA = null;
+
+    let pointB = null;
+
+
+
+    // ==================================================
+    // DOM
+    // ==================================================
+
+
+    const searchInput =
+        document.getElementById(
+            'searchInput'
+        );
+
+
+    const searchButton =
+        document.getElementById(
+            'searchButton'
+        );
+
+
+    const searchResults =
+        document.getElementById(
+            'searchResults'
+        );
+
+
+    const pointAText =
+        document.getElementById(
+            'pointA'
+        );
+
+
+    const pointBText =
+        document.getElementById(
+            'pointB'
+        );
+
+
+
+    // ==================================================
+    // ПОИСК
+    // ==================================================
+
 
     async function searchPlace() {
+
 
         const query =
             searchInput.value.trim();
 
-
-        // Пустой запрос
 
         if (!query) {
 
@@ -369,17 +672,26 @@
 
 
         searchResults.innerHTML =
-            '<div class="search-result">🔎 Ищем...</div>';
+            '<div class="search-result">' +
+            '🔎 Ищем...' +
+            '</div>';
 
 
         try {
 
+
             const url =
+
                 'https://nominatim.openstreetmap.org/search?' +
+
                 'q=' +
+
                 encodeURIComponent(query) +
+
                 '&format=jsonv2' +
+
                 '&limit=5' +
+
                 '&accept-language=ru';
 
 
@@ -390,7 +702,7 @@
             if (!response.ok) {
 
                 throw new Error(
-                    'Ошибка сервера'
+                    'Ошибка поиска'
                 );
 
             }
@@ -400,18 +712,18 @@
                 await response.json();
 
 
-            // Очищаем результаты
+            searchResults.innerHTML =
+                '';
 
-            searchResults.innerHTML = '';
-
-
-            // Ничего не найдено
 
             if (data.length === 0) {
 
                 searchResults.innerHTML =
+
                     '<div class="search-result">' +
-                    'Ничего не найдено' +
+
+                    '❌ Ничего не найдено' +
+
                     '</div>';
 
                 return;
@@ -419,105 +731,178 @@
             }
 
 
-            // Показываем результаты
-
-            data.forEach(function (place) {
-
-                const result =
-                    document.createElement('div');
+            data.forEach(
+                function(place) {
 
 
-                result.className =
-                    'search-result';
-
-
-                result.textContent =
-                    place.display_name;
-
-
-                result.addEventListener(
-                    'click',
-                    function () {
-
-                        const latitude =
-                            parseFloat(place.lat);
-
-                        const longitude =
-                            parseFloat(place.lon);
-
-
-                        // Перемещаем карту
-
-                        map.setView(
-                            [latitude, longitude],
-                            17
+                    const result =
+                        document.createElement(
+                            'div'
                         );
 
 
-                        // Удаляем старые маркеры
+                    result.className =
+                        'search-result';
 
-                        searchMarkers.forEach(
-                            function (marker) {
 
-                                map.removeLayer(
-                                    marker
-                                );
-
-                            }
+                    const title =
+                        document.createElement(
+                            'div'
                         );
 
 
-                        searchMarkers = [];
+                    title.className =
+                        'search-result-title';
 
 
-                        // Создаём маркер
-
-                        const marker =
-                            L.marker([
-                                latitude,
-                                longitude
-                            ]).addTo(map);
+                    title.textContent =
+                        place.name ||
+                        place.display_name;
 
 
-                        marker
-                            .bindPopup(
-                                '📍 ' +
-                                place.display_name
-                            )
-                            .openPopup();
-
-
-                        searchMarkers.push(
-                            marker
+                    const address =
+                        document.createElement(
+                            'div'
                         );
 
 
-                        // Закрываем результаты
-
-                        searchResults.innerHTML =
-                            '';
-
-                    }
-                );
+                    address.className =
+                        'search-result-address';
 
 
-                searchResults.appendChild(
-                    result
-                );
+                    address.textContent =
+                        place.display_name;
 
-            });
+
+                    const buttons =
+                        document.createElement(
+                            'div'
+                        );
+
+
+                    buttons.className =
+                        'result-buttons';
+
+
+
+                    // ==========================
+                    // КНОПКА A
+                    // ==========================
+
+
+                    const fromButton =
+                        document.createElement(
+                            'button'
+                        );
+
+
+                    fromButton.textContent =
+                        'Отсюда';
+
+
+                    fromButton.addEventListener(
+
+                        'click',
+
+                        function() {
+
+
+                            setPointA(
+                                place
+                            );
+
+
+                        }
+
+                    );
+
+
+
+                    // ==========================
+                    // КНОПКА B
+                    // ==========================
+
+
+                    const toButton =
+                        document.createElement(
+                            'button'
+                        );
+
+
+                    toButton.textContent =
+                        'Сюда';
+
+
+                    toButton.className =
+                        'secondary';
+
+
+                    toButton.addEventListener(
+
+                        'click',
+
+                        function() {
+
+
+                            setPointB(
+                                place
+                            );
+
+
+                        }
+
+                    );
+
+
+
+                    buttons.appendChild(
+                        fromButton
+                    );
+
+
+                    buttons.appendChild(
+                        toButton
+                    );
+
+
+                    result.appendChild(
+                        title
+                    );
+
+
+                    result.appendChild(
+                        address
+                    );
+
+
+                    result.appendChild(
+                        buttons
+                    );
+
+
+                    searchResults.appendChild(
+                        result
+                    );
+
+
+                }
+            );
+
 
         }
 
-
         catch (error) {
+
 
             console.error(error);
 
 
             searchResults.innerHTML =
+
                 '<div class="search-result">' +
-                '❌ Не удалось выполнить поиск.' +
+
+                '❌ Ошибка поиска' +
+
                 '</div>';
 
         }
@@ -525,66 +910,608 @@
     }
 
 
-    // ==========================================
-    // КНОПКА "НАЙТИ"
-    // ==========================================
+
+    // ==================================================
+    // ТОЧКА A
+    // ==================================================
+
+
+    function setPointA(place) {
+
+
+        pointA = {
+
+            lat:
+                parseFloat(
+                    place.lat
+                ),
+
+            lon:
+                parseFloat(
+                    place.lon
+                ),
+
+            name:
+                place.display_name
+
+        };
+
+
+        pointAText.textContent =
+            place.display_name;
+
+
+        map.setView(
+
+            [
+                pointA.lat,
+                pointA.lon
+            ],
+
+            16
+
+        );
+
+
+        addPointMarker(
+
+            pointA,
+
+            'A'
+
+        );
+
+
+        searchResults.innerHTML =
+            '';
+
+
+    }
+
+
+
+    // ==================================================
+    // ТОЧКА B
+    // ==================================================
+
+
+    function setPointB(place) {
+
+
+        pointB = {
+
+            lat:
+                parseFloat(
+                    place.lat
+                ),
+
+            lon:
+                parseFloat(
+                    place.lon
+                ),
+
+            name:
+                place.display_name
+
+        };
+
+
+        pointBText.textContent =
+            place.display_name;
+
+
+        map.setView(
+
+            [
+                pointB.lat,
+                pointB.lon
+            ],
+
+            16
+
+        );
+
+
+        addPointMarker(
+
+            pointB,
+
+            'B'
+
+        );
+
+
+        searchResults.innerHTML =
+            '';
+
+    }
+
+
+
+    // ==================================================
+    // МАРКЕР ТОЧКИ
+    // ==================================================
+
+
+    function addPointMarker(
+        point,
+        label
+    ) {
+
+
+        const marker =
+            L.marker([
+
+                point.lat,
+                point.lon
+
+            ]).addTo(map);
+
+
+        marker.bindPopup(
+
+            '📍 Точка ' +
+            label
+
+        );
+
+
+    }
+
+
+
+    // ==================================================
+    // КНОПКА ПОИСКА
+    // ==================================================
+
 
     searchButton.addEventListener(
+
         'click',
+
         searchPlace
+
     );
 
 
-    // ==========================================
-    // ENTER В ПОИСКЕ
-    // ==========================================
+
+    // ==================================================
+    // ENTER
+    // ==================================================
+
 
     searchInput.addEventListener(
-        'keydown',
-        function (event) {
 
-            if (event.key === 'Enter') {
+        'keydown',
+
+        function(event) {
+
+
+            if (
+                event.key === 'Enter'
+            ) {
 
                 searchPlace();
 
             }
 
         }
+
     );
 
 
-    // ==========================================
-    // ПОКА НЕ РЕАЛИЗОВАНО
-    // ==========================================
 
-    document
-        .getElementById('routeButton')
-        .addEventListener(
-            'click',
-            function () {
-
-                alert(
-                    'Построение маршрута скоро появится в VERSTA!'
-                );
-
-            }
-        );
+    // ==================================================
+    // ГЕОЛОКАЦИЯ
+    // ==================================================
 
 
     document
-        .getElementById('customRouteButton')
-        .addEventListener(
-            'click',
-            function () {
 
-                alert(
-                    'Создание собственного маршрута скоро появится в VERSTA!'
+        .getElementById(
+            'locationButton'
+        )
+
+        .addEventListener(
+
+            'click',
+
+            function() {
+
+
+                if (
+                    !navigator.geolocation
+                ) {
+
+                    alert(
+                        'Геолокация не поддерживается.'
+                    );
+
+                    return;
+
+                }
+
+
+                navigator.geolocation
+                    .getCurrentPosition(
+
+                        function(position) {
+
+
+                            const latitude =
+                                position.coords.latitude;
+
+
+                            const longitude =
+                                position.coords.longitude;
+
+
+                            map.setView(
+
+                                [
+                                    latitude,
+                                    longitude
+                                ],
+
+                                16
+
+                            );
+
+
+                            if (userMarker) {
+
+                                map.removeLayer(
+                                    userMarker
+                                );
+
+                            }
+
+
+                            userMarker =
+                                L.marker([
+
+                                    latitude,
+                                    longitude
+
+                                ]).addTo(map);
+
+
+                            userMarker
+
+                                .bindPopup(
+                                    '📍 Вы здесь'
+                                )
+
+                                .openPopup();
+
+
+                        },
+
+
+                        function() {
+
+
+                            alert(
+                                'Не удалось определить местоположение.'
+                            );
+
+
+                        }
+
+                    );
+
+            }
+
+        );
+
+
+
+    // ==================================================
+    // ПОСТРОЕНИЕ МАРШРУТА
+    // ==================================================
+
+
+    document
+
+        .getElementById(
+            'routeButton'
+        )
+
+        .addEventListener(
+
+            'click',
+
+            buildRoute
+
+        );
+
+
+
+    async function buildRoute() {
+
+
+        // Проверяем точки
+
+
+        if (!pointA || !pointB) {
+
+
+            alert(
+
+                'Сначала выберите точки A и B.'
+
+            );
+
+
+            return;
+
+        }
+
+
+
+        // URL OSRM
+
+
+        const url =
+
+            'https://router.project-osrm.org/route/v1/driving/' +
+
+            pointA.lon +
+            ',' +
+            pointA.lat +
+
+            ';' +
+
+            pointB.lon +
+            ',' +
+            pointB.lat +
+
+            '?overview=full&geometries=geojson';
+
+
+
+        try {
+
+
+            const response =
+                await fetch(url);
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    'Ошибка маршрутизации'
                 );
 
             }
+
+
+            const data =
+                await response.json();
+
+
+            if (
+                data.code !==
+                'Ok'
+            ) {
+
+                throw new Error(
+                    'Маршрут не найден'
+                );
+
+            }
+
+
+            const route =
+                data.routes[0];
+
+
+            // Удаляем старый маршрут
+
+
+            if (routeLine) {
+
+                map.removeLayer(
+                    routeLine
+                );
+
+            }
+
+
+            // Создаём линию
+
+
+            routeLine =
+                L.geoJSON(
+
+                    route.geometry,
+
+                    {
+
+                        style: {
+
+                            color: '#222',
+
+                            weight: 6,
+
+                            opacity: 0.8
+
+                        }
+
+                    }
+
+                ).addTo(map);
+
+
+
+            // Приближаем карту
+
+
+            map.fitBounds(
+                routeLine.getBounds(),
+                {
+                    padding: [30, 30]
+                }
+            );
+
+
+
+            // Расстояние
+
+
+            const distance =
+                route.distance;
+
+
+            const distanceKm =
+                (
+                    distance / 1000
+                ).toFixed(1);
+
+
+
+            // Время
+
+
+            const duration =
+                route.duration;
+
+
+            const minutes =
+                Math.round(
+                    duration / 60
+                );
+
+
+
+            // Показываем информацию
+
+
+            document
+
+                .getElementById(
+                    'routeDistance'
+                )
+
+                .textContent =
+
+                    '📏 ' +
+                    distanceKm +
+                    ' км';
+
+
+
+            document
+
+                .getElementById(
+                    'routeDuration'
+                )
+
+                .textContent =
+
+                    '⏱️ ' +
+                    minutes +
+                    ' мин';
+
+
+
+            document
+
+                .getElementById(
+                    'routeInfo'
+                )
+
+                .style.display =
+                    'block';
+
+
+        }
+
+        catch (error) {
+
+
+            console.error(error);
+
+
+            alert(
+
+                'Не удалось построить маршрут.'
+
+            );
+
+        }
+
+    }
+
+
+
+    // ==================================================
+    // ОЧИСТКА
+    // ==================================================
+
+
+    document
+
+        .getElementById(
+            'clearButton'
+        )
+
+        .addEventListener(
+
+            'click',
+
+            function() {
+
+
+                pointA = null;
+
+                pointB = null;
+
+
+                pointAText.textContent =
+                    'не выбрана';
+
+
+                pointBText.textContent =
+                    'не выбрана';
+
+
+                searchResults.innerHTML =
+                    '';
+
+
+                searchInput.value =
+                    '';
+
+
+                if (routeLine) {
+
+                    map.removeLayer(
+                        routeLine
+                    );
+
+                    routeLine = null;
+
+                }
+
+
+                document
+
+                    .getElementById(
+                        'routeInfo'
+                    )
+
+                    .style.display =
+                        'none';
+
+
+            }
+
         );
+
 
 </script>
 
 </body>
+
 </html>
