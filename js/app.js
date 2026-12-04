@@ -61,6 +61,9 @@ async function calculateRoute({ fit = true, notifyErrors = true } = {}) {
   const state = getState();
   if (state.waypoints.length < 2) {
     if (notifyErrors) {
+      ui.closeMobileSidebar();
+      setCustomRouteMode(true);
+      map?.setCustomMode(true);
       ui.showToast(t(state.lang, 'toastNeedTwoPoints'), 'warning');
     }
     return;
@@ -148,6 +151,9 @@ const ui = new VerstaUI({
     const next = typeof explicitValue === 'boolean' ? explicitValue : !getState().customRouteMode;
     setCustomRouteMode(next);
     map?.setCustomMode(next);
+    if (next) {
+      ui.closeMobileSidebar();
+    }
   },
 
   onContextPick(lat, lon, role) {
@@ -155,6 +161,7 @@ const ui = new VerstaUI({
   },
 
   onFocusWaypoint(pt) {
+    ui.closeMobileSidebar();
     map?.flyTo(pt.lat, pt.lon, 16);
   },
 
@@ -176,7 +183,6 @@ const ui = new VerstaUI({
   onClearAll() {
     clearRouteAll();
     ui.clearSearchInput();
-    map?.setCustomMode(false);
     map?.renderRoute(null);
   },
 
@@ -299,9 +305,15 @@ const ui = new VerstaUI({
   },
 });
 
+function isIgnoredNoise(message) {
+  const text = String(message || '').toLowerCase();
+  return text.includes('websocket') || text.includes('vite') || text.includes('hmr');
+}
+
 // Global error guard: surface unexpected runtime failures cleanly instead of a blank page.
 window.addEventListener('error', (event) => {
   const detail = event?.error?.message || event?.message || 'Unexpected runtime error';
+  if (isIgnoredNoise(detail)) return;
   setDiagnostic({
     code: 'runtime',
     detail,
@@ -315,6 +327,7 @@ window.addEventListener('unhandledrejection', (event) => {
   const reason = event?.reason;
   if (reason?.name === 'AbortError') return;
   const detail = reason?.message || String(reason || 'Unhandled async error');
+  if (isIgnoredNoise(detail)) return;
   setDiagnostic({
     code: 'runtime',
     detail,
@@ -392,6 +405,7 @@ try {
 
   map.setTheme(initial.theme);
   map.setBaseLayer(initial.mapLayer);
+  map.setCustomMode(initial.customRouteMode);
   map.syncWaypoints(initial.waypoints);
 } catch (err) {
   setDiagnostic({

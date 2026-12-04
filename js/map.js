@@ -4,24 +4,25 @@ import 'leaflet/dist/leaflet.css';
 const DEFAULT_CENTER = [47.0945, 51.9236];
 const DEFAULT_ZOOM = 13;
 
+// Same-origin proxied map tile layers (eliminates iframe CORS/Referer blocking).
 const TILE_LAYERS = {
   osm: {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    url: './api/tiles/osm/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19,
   },
   voyager: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    url: './api/tiles/voyager/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
     maxZoom: 19,
   },
   topo: {
-    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    url: './api/tiles/topo/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors, SRTM | OpenTopoMap',
     maxZoom: 17,
   },
   dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    url: './api/tiles/dark/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
     maxZoom: 19,
   },
@@ -49,7 +50,6 @@ function createOfflineGridLayer(theme = 'light') {
       ctx.fillStyle = isDark ? '#0f172a' : '#eef2f6';
       ctx.fillRect(0, 0, size.x, size.y);
 
-      // Subtle quadrant sub-grid
       ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
       ctx.lineWidth = 1;
       for (let i = 64; i < size.x; i += 64) {
@@ -64,11 +64,9 @@ function createOfflineGridLayer(theme = 'light') {
         ctx.stroke();
       }
 
-      // Main graticule tile border
       ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(15, 23, 42, 0.14)';
       ctx.strokeRect(0.5, 0.5, size.x - 1, size.y - 1);
 
-      // Crosshair tick at tile center
       const mid = size.x / 2;
       ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(15, 23, 42, 0.2)';
       ctx.beginPath();
@@ -78,7 +76,6 @@ function createOfflineGridLayer(theme = 'light') {
       ctx.lineTo(mid + 0.5, mid + 6);
       ctx.stroke();
 
-      // Geographic coordinate label for the tile center
       const { lat, lon } = tileToLatLon(coords.x + 0.5, coords.y + 0.5, coords.z);
       const latLabel = `${Math.abs(lat).toFixed(3)}°${lat >= 0 ? 'N' : 'S'}`;
       const lonLabel = `${Math.abs(lon).toFixed(3)}°${lon >= 0 ? 'E' : 'W'}`;
@@ -147,7 +144,7 @@ export class VerstaMap {
     this.routeLayer = L.layerGroup().addTo(this.map);
     this.userLayer = L.layerGroup().addTo(this.map);
     this.routeBounds = null;
-    this.customMode = false;
+    this.customMode = true;
 
     this.map.on('click', (event) => {
       this.callbacks.onMapClick?.(event.latlng.lat, event.latlng.lng);
@@ -167,8 +164,16 @@ export class VerstaMap {
       this.callbacks.onMapInteract?.();
     });
 
-    // Ensure Leaflet recalculates viewport dimensions after initial CSS layout settles.
-    window.requestAnimationFrame(() => this.map.invalidateSize());
+    // Keep Leaflet viewport dimensions synced across iframe layout & sidebar toggles.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.map.invalidateSize({ animate: false });
+      });
+      this.resizeObserver.observe(this.container);
+    }
+
+    window.requestAnimationFrame(() => this.map.invalidateSize({ animate: false }));
+    window.setTimeout(() => this.map.invalidateSize({ animate: false }), 250);
   }
 
   setTheme(theme) {
@@ -280,7 +285,7 @@ export class VerstaMap {
       style: {
         color: '#FFFFFF',
         weight: 9,
-        opacity: 0.9,
+        opacity: 0.92,
         lineCap: 'round',
         lineJoin: 'round',
       },
@@ -354,6 +359,6 @@ export class VerstaMap {
   }
 
   invalidateSize() {
-    this.map.invalidateSize();
+    this.map.invalidateSize({ animate: false });
   }
 }

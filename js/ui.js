@@ -213,6 +213,11 @@ export class VerstaUI {
     });
   }
 
+  closeMobileSidebar() {
+    this.dom.sidebar.classList.remove('is-open');
+    this.dom.mobileToggleBtn.setAttribute('aria-expanded', 'false');
+  }
+
   setLayersOpen(open) {
     this.layersOpen = open;
     this.dom.layersPopover.hidden = !open;
@@ -304,7 +309,7 @@ export class VerstaUI {
     this.dom.savedView.hidden = state.activeView !== 'saved';
 
     this.dom.buildRouteBtn.textContent = state.isRouting ? t(lang, 'buildingRoute') : t(lang, 'buildRoute');
-    this.dom.buildRouteBtn.disabled = state.isRouting || state.waypoints.length < 2;
+    this.dom.buildRouteBtn.disabled = state.isRouting;
 
     this.dom.searchInput.placeholder = t(lang, 'searchPlaceholder');
     this.dom.searchSubmitBtn.textContent = t(lang, 'searchAction');
@@ -328,10 +333,13 @@ export class VerstaUI {
     this.dom.reverseBtn.textContent = t(lang, 'reversePoints');
     this.dom.reverseBtn.disabled = state.waypoints.length < 2;
     this.dom.clearBtn.textContent = t(lang, 'clearAll');
-    this.dom.clearBtn.disabled = state.waypoints.length === 0 && !state.route && !state.customRouteMode;
+    this.dom.clearBtn.disabled = state.waypoints.length === 0 && !state.route;
 
-    this.dom.drawBanner.hidden = !state.customRouteMode;
-    this.dom.drawBannerText.textContent = t(lang, 'drawBanner');
+    const showHintBanner = state.customRouteMode && state.waypoints.length < 2 && !state.diagnostic;
+    this.dom.drawBanner.hidden = !showHintBanner;
+    this.dom.drawBannerText.textContent = state.waypoints.length === 1
+      ? t(lang, 'drawBannerOnePoint')
+      : t(lang, 'drawBanner');
     this.dom.drawDoneBtn.textContent = t(lang, 'drawDone');
 
     this.dom.locateBtn.title = t(lang, 'locateTitle');

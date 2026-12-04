@@ -32,7 +32,7 @@ const state = {
   travelMode: ['driving', 'cycling', 'walking'].includes(savedPrefs.travelMode)
     ? savedPrefs.travelMode
     : 'driving',
-  customRouteMode: false,
+  customRouteMode: true,
   waypoints: [], // Array<{ id, lat, lon, name, address }>
   route: null, // { distance, duration, geometry, steps, isFallback, profile }
   isRouting: false,
@@ -223,7 +223,6 @@ export function replaceWaypoints(points) {
 export function clearRouteAll() {
   state.waypoints = [];
   state.route = null;
-  state.customRouteMode = false;
   state.searchResults = [];
   state.searchError = null;
   notify('clear');

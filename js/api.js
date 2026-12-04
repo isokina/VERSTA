@@ -1,14 +1,6 @@
 let activeSearchController = null;
 let activeRouteController = null;
 
-const OSRM_BASE_URLS = {
-  driving: 'https://routing.openstreetmap.de/routed-car/route/v1/driving',
-  cycling: 'https://routing.openstreetmap.de/routed-bike/route/v1/driving',
-  walking: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving',
-};
-
-const OSRM_FALLBACK_URL = 'https://router.project-osrm.org/route/v1/driving';
-
 const SPEED_MPS = {
   driving: 13.9, // ~50 km/h average fallback
   cycling: 4.4, // ~16 km/h
@@ -16,7 +8,7 @@ const SPEED_MPS = {
 };
 
 /**
- * Supports direct coordinate entry like "47.0945, 51.9236" in addition to Nominatim geocoding.
+ * Supports direct coordinate entry like "47.0945, 51.9236" in addition to geocoding.
  */
 function parseDirectCoordinates(query) {
   const match = query.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
@@ -46,22 +38,21 @@ export async function searchPlaces(query, lang = 'ru') {
 
   const params = new URLSearchParams({
     q: trimmed,
-    format: 'jsonv2',
-    limit: '6',
-    addressdetails: '1',
-    'accept-language': lang,
+    lang: lang === 'en' ? 'en' : 'ru',
   });
 
-  const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
+  const response = await fetch(`./api/search?${params.toString()}`, {
     signal: activeSearchController.signal,
     headers: { Accept: 'application/json' },
   });
 
   if (!response.ok) {
-    throw new Error(`Nominatim HTTP ${response.status}`);
+    throw new Error(`Search HTTP ${response.status}`);
   }
 
   const data = await response.json();
+  if (!Array.isArray(data)) return [];
+
   return data.map((item) => {
     const parts = (item.display_name || '').split(',').map((s) => s.trim());
     const primary = item.name || parts[0] || trimmed;
@@ -80,11 +71,9 @@ export async function reverseGeocode(lat, lon, lang = 'ru') {
     const params = new URLSearchParams({
       lat: String(lat),
       lon: String(lon),
-      format: 'jsonv2',
-      zoom: '18',
-      'accept-language': lang,
+      lang: lang === 'en' ? 'en' : 'ru',
     });
-    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`, {
+    const response = await fetch(`./api/reverse?${params.toString()}`, {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return null;
@@ -135,19 +124,6 @@ function buildDirectFallbackRoute(points, profile) {
   };
 }
 
-async function queryOsrm(baseUrl, coords, signal) {
-  const url = `${baseUrl}/${coords}?overview=full&geometries=geojson&steps=true`;
-  const response = await fetch(url, { signal });
-  if (!response.ok) {
-    throw new Error(`OSRM HTTP ${response.status}`);
-  }
-  const data = await response.json();
-  if (data.code !== 'Ok' || !data.routes?.length) {
-    throw new Error(data.message || 'No route found');
-  }
-  return data.routes[0];
-}
-
 export async function fetchRoute(points, profile = 'driving') {
   if (!points || points.length < 2) {
     throw new Error('At least two waypoints are required');
@@ -160,19 +136,25 @@ export async function fetchRoute(points, profile = 'driving') {
   const { signal } = activeRouteController;
 
   const coords = points.map((p) => `${p.lon},${p.lat}`).join(';');
-  const primaryUrl = OSRM_BASE_URLS[profile] || OSRM_BASE_URLS.driving;
+  const params = new URLSearchParams({ profile, coords });
 
   let rawRoute = null;
   try {
-    rawRoute = await queryOsrm(primaryUrl, coords, signal);
+    const response = await fetch(`./api/route?${params.toString()}`, {
+      signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) {
+      throw new Error(`Route HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    if (data?.code !== 'Ok' || !data.routes?.length) {
+      throw new Error(data?.message || 'No route found');
+    }
+    rawRoute = data.routes[0];
   } catch (err) {
     if (err.name === 'AbortError') throw err;
-    try {
-      rawRoute = await queryOsrm(OSRM_FALLBACK_URL, coords, signal);
-    } catch (fallbackErr) {
-      if (fallbackErr.name === 'AbortError') throw fallbackErr;
-      return buildDirectFallbackRoute(points, profile);
-    }
+    return buildDirectFallbackRoute(points, profile);
   }
 
   const steps = [];
