@@ -46,8 +46,10 @@ export class VerstaUI {
 
     this.dom = {
       root: document.documentElement,
+      brandHome: document.getElementById('brandHome'),
       navPlanner: document.getElementById('navPlanner'),
       navSaved: document.getElementById('navSaved'),
+      navSavedLabel: document.getElementById('navSavedLabel'),
       savedBadgeCount: document.getElementById('savedCount'),
       buildRouteBtn: document.getElementById('buildRouteBtn'),
       mobileToggleBtn: document.getElementById('mobileToggleBtn'),
@@ -104,9 +106,9 @@ export class VerstaUI {
       fitRouteBtn: document.getElementById('fitRouteBtn'),
       layersToggleBtn: document.getElementById('layersToggleBtn'),
       layersPopover: document.getElementById('layersPopover'),
-      layerButtons: Array.from(document.querySelectorAll('[data-map-layer]')),
-      themeButtons: Array.from(document.querySelectorAll('[data-theme]')),
-      langButtons: Array.from(document.querySelectorAll('[data-lang]')),
+      layerButtons: Array.from(document.querySelectorAll('#layersPopover [data-map-layer]')),
+      themeButtons: Array.from(document.querySelectorAll('#layersPopover [data-theme]')),
+      langButtons: Array.from(document.querySelectorAll('#layersPopover [data-lang]')),
       labelMapLayer: document.getElementById('labelMapLayer'),
       labelTheme: document.getElementById('labelTheme'),
       labelLang: document.getElementById('labelLang'),
@@ -119,6 +121,10 @@ export class VerstaUI {
   }
 
   bindStaticEvents() {
+    this.dom.brandHome?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.handlers.onSwitchView('planner');
+    });
     this.dom.navPlanner.addEventListener('click', () => this.handlers.onSwitchView('planner'));
     this.dom.navSaved.addEventListener('click', () => this.handlers.onSwitchView('saved'));
     this.dom.buildRouteBtn.addEventListener('click', () => this.handlers.onBuildRoute());
@@ -300,7 +306,9 @@ export class VerstaUI {
     this.dom.navPlanner.classList.toggle('is-active', state.activeView === 'planner');
     this.dom.navPlanner.setAttribute('aria-current', state.activeView === 'planner' ? 'page' : 'false');
 
-    this.dom.navSaved.firstChild.textContent = `${t(lang, 'navSaved')} `;
+    if (this.dom.navSavedLabel) {
+      this.dom.navSavedLabel.textContent = t(lang, 'navSaved');
+    }
     this.dom.savedBadgeCount.textContent = state.savedRoutes.length > 0 ? `(${state.savedRoutes.length})` : '';
     this.dom.navSaved.classList.toggle('is-active', state.activeView === 'saved');
     this.dom.navSaved.setAttribute('aria-current', state.activeView === 'saved' ? 'page' : 'false');

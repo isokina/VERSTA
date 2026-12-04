@@ -6,7 +6,19 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.DEFAULT_APP_PORT) || 3000;
+function getCliFlag(name) {
+  const idx = process.argv.indexOf(name);
+  if (idx !== -1 && idx + 1 < process.argv.length) {
+    return process.argv[idx + 1];
+  }
+  return null;
+}
+
+const cliPort = Number(getCliFlag('--port'));
+const PORT = (Number.isInteger(cliPort) && cliPort > 0 && cliPort < 65536)
+  ? cliPort
+  : (Number(process.env.DEFAULT_APP_PORT) || 3000);
+const HOST = getCliFlag('--host') || '0.0.0.0';
 const IS_PROD = process.env.NODE_ENV === 'production';
 const USER_AGENT = 'VERSTA-RoutePlanner/2.0 (https://github.com/versta-map)';
 const UPSTREAM_TIMEOUT_MS = 8000;
@@ -262,36 +274,118 @@ async function startServer() {
     return res.status(502).json({ error: 'Routing servers unavailable' });
   });
 
-  // 5. Frontend serving: Vite dev middleware in dev, compiled dist/ in production.
-  if (!IS_PROD) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        hmr: false,
-      },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.join(__dirname, 'dist');
-    const serveDir = fs.existsSync(path.join(distDir, 'index.html')) ? distDir : __dirname;
+  // 5. Frontend serving: bind port 3000 immediately and serve clean self-contained bundle from dist/.
+  // Rebuild automatically only if dist/index.html is missing or older than source files.
+  const distDir = path.join(__dirname, 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+  let activeBuild = null;
 
-    const blocked = new Set(['/server.js', '/vite.config.js', '/package.json', '/package-lock.json']);
-    app.use((req, res, next) => {
-      if (blocked.has(req.path)) return res.status(404).end();
-      next();
-    });
-
-    app.use(express.static(serveDir, { index: 'index.html' }));
-    app.get('/', (_req, res) => {
-      res.sendFile(path.join(serveDir, 'index.html'));
-    });
+  function getNewestSourceMtime() {
+    let newest = 0;
+    const candidates = [
+      path.join(__dirname, 'index.html'),
+      path.join(__dirname, 'vite.config.js'),
+    ];
+    for (const dir of ['js', 'css']) {
+      const fullDir = path.join(__dirname, dir);
+      if (!fs.existsSync(fullDir)) continue;
+      for (const name of fs.readdirSync(fullDir)) {
+        candidates.push(path.join(fullDir, name));
+      }
+    }
+    for (const file of candidates) {
+      try {
+        const mtime = fs.statSync(file).mtimeMs;
+        if (mtime > newest) newest = mtime;
+      } catch {
+        // Ignore missing optional files.
+      }
+    }
+    return newest;
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`VERSTA unified server (${IS_PROD ? 'prod' : 'dev'}) listening on http://0.0.0.0:${PORT}`);
+  function needsBuild() {
+    if (!fs.existsSync(distIndex)) return true;
+    if (IS_PROD) return false;
+    try {
+      const distMtime = fs.statSync(distIndex).mtimeMs;
+      return getNewestSourceMtime() > distMtime;
+    } catch {
+      return true;
+    }
+  }
+
+  function ensureBundleReady() {
+    if (activeBuild) return activeBuild;
+    if (!needsBuild()) return Promise.resolve();
+
+    activeBuild = (async () => {
+      const { build } = await import('vite');
+      await build({
+        root: __dirname,
+        logLevel: 'warn',
+      });
+    })().finally(() => {
+      activeBuild = null;
+    });
+    return activeBuild;
+  }
+
+  app.get('/healthz', (_req, res) => {
+    res.status(200).json({ ok: true });
   });
+
+  const blocked = new Set(['/server.js', '/vite.config.js', '/package.json', '/package-lock.json']);
+  app.use((req, res, next) => {
+    if (blocked.has(req.path)) return res.status(404).end();
+    next();
+  });
+
+  app.use(async (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    try {
+      await ensureBundleReady();
+      next();
+    } catch (err) {
+      console.error('Frontend bundle build failed:', err);
+      res.status(500).send('Failed to prepare frontend assets');
+    }
+  });
+
+  app.use(
+    express.static(distDir, {
+      index: false,
+      setHeaders(res, filePath) {
+        if (filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'no-store');
+        } else {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    })
+  );
+
+  app.get('/', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.sendFile(distIndex);
+  });
+
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`VERSTA unified server (${IS_PROD ? 'prod' : 'dev'}) listening on http://${HOST}:${PORT}`);
+    // Pre-warm dist/ in background after the port is already open if a rebuild is needed.
+    if (needsBuild()) {
+      ensureBundleReady().catch((err) => {
+        console.error('Background frontend build error:', err);
+      });
+    }
+  });
+
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {
