@@ -1,0 +1,17 @@
+{
+  "name": "versta",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "start": "node server.js",
+    "build": "vite build",
+    "lint": "for f in server.js vite.config.js js/*.js; do node --check \"$f\" || exit 1; done"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "leaflet": "^1.9.4",
+    "vite": "^8.4.1"
+  }
+}

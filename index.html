@@ -1,1870 +1,282 @@
 <!DOCTYPE html>
-<html lang="ru">
-
+<html lang="ru" data-theme="light">
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>VERSTA</title>
-
-
-    <!-- Leaflet -->
-
-    <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    >
-
-
-    <style>
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-
-        body {
-
-            font-family: Arial, sans-serif;
-
-            background: #f5f5f5;
-
-            color: #222;
-
-        }
-
-
-        /* =========================
-           HEADER
-        ========================= */
-
-        header {
-
-            height: 64px;
-
-            background: white;
-
-            display: flex;
-
-            align-items: center;
-
-            padding: 0 24px;
-
-            border-bottom: 1px solid #ddd;
-
-        }
-
-
-        .logo {
-
-            font-size: 26px;
-
-            font-weight: 800;
-
-            letter-spacing: 1px;
-
-        }
-
-
-        /* =========================
-           CONTAINER
-        ========================= */
-
-        .container {
-
-            max-width: 1200px;
-
-            margin: 25px auto;
-
-            padding: 0 20px;
-
-        }
-
-
-        /* =========================
-           SEARCH
-        ========================= */
-
-        .search {
-
-            display: flex;
-
-            gap: 10px;
-
-            margin-bottom: 10px;
-
-        }
-
-
-        .search input {
-
-            flex: 1;
-
-            width: 100%;
-
-            padding: 15px 20px;
-
-            border: 1px solid #ccc;
-
-            border-radius: 14px;
-
-            font-size: 16px;
-
-            outline: none;
-
-        }
-
-
-        .search input:focus {
-
-            border-color: #222;
-
-        }
-
-
-        .search button {
-
-            padding: 0 22px;
-
-            border: none;
-
-            border-radius: 14px;
-
-            background: #222;
-
-            color: white;
-
-            font-size: 15px;
-
-            cursor: pointer;
-
-        }
-
-
-        .search button:hover {
-
-            opacity: 0.85;
-
-        }
-
-
-        /* =========================
-           SEARCH RESULTS
-        ========================= */
-
-        #searchResults {
-
-            background: white;
-
-            border-radius: 12px;
-
-            margin-bottom: 15px;
-
-            overflow: hidden;
-
-        }
-
-
-        .search-result {
-
-            padding: 13px 15px;
-
-            border-bottom: 1px solid #eee;
-
-        }
-
-
-        .search-result:last-child {
-
-            border-bottom: none;
-
-        }
-
-
-        .search-result-title {
-
-            font-size: 15px;
-
-            font-weight: bold;
-
-            margin-bottom: 5px;
-
-        }
-
-
-        .search-result-address {
-
-            font-size: 13px;
-
-            color: #777;
-
-            margin-bottom: 10px;
-
-        }
-
-
-        .result-buttons {
-
-            display: flex;
-
-            gap: 8px;
-
-        }
-
-
-        .result-buttons button {
-
-            padding: 7px 12px;
-
-            border: none;
-
-            border-radius: 8px;
-
-            cursor: pointer;
-
-            background: #222;
-
-            color: white;
-
-        }
-
-
-        .result-buttons button:hover {
-
-            opacity: 0.85;
-
-        }
-
-
-        .result-buttons .secondary {
-
-            background: #eee;
-
-            color: #222;
-
-        }
-
-
-        /* =========================
-           SELECTED POINTS
-        ========================= */
-
-        #selectedPoints {
-
-            background: white;
-
-            border-radius: 14px;
-
-            padding: 15px;
-
-            margin-bottom: 15px;
-
-        }
-
-
-        .point {
-
-            margin-bottom: 8px;
-
-        }
-
-
-        .point:last-child {
-
-            margin-bottom: 0;
-
-        }
-
-
-        .point span:first-child {
-
-            font-weight: bold;
-
-        }
-
-
-        /* =========================
-           ROUTE INFO
-        ========================= */
-
-        #routeInfo {
-
-            display: none;
-
-            background: white;
-
-            border-radius: 14px;
-
-            padding: 15px;
-
-            margin-bottom: 15px;
-
-        }
-
-
-        .route-title {
-
-            font-size: 18px;
-
-            font-weight: bold;
-
-            margin-bottom: 8px;
-
-        }
-
-
-        .route-details {
-
-            display: flex;
-
-            gap: 25px;
-
-            color: #555;
-
-        }
-
-
-        /* =========================
-           CUSTOM ROUTE MODE
-        ========================= */
-
-        #customModeInfo {
-
-            display: none;
-
-            background: #222;
-
-            color: white;
-
-            padding: 14px;
-
-            border-radius: 14px;
-
-            margin-bottom: 15px;
-
-        }
-
-
-        /* =========================
-           MAP
-        ========================= */
-
-        #map {
-
-            width: 100%;
-
-            height: 550px;
-
-            border-radius: 20px;
-
-            overflow: hidden;
-
-        }
-
-
-        /* =========================
-           BUTTONS
-        ========================= */
-
-        .buttons {
-
-            display: flex;
-
-            gap: 10px;
-
-            margin-top: 15px;
-
-            flex-wrap: wrap;
-
-        }
-
-
-        .buttons button {
-
-            padding: 13px 18px;
-
-            border: none;
-
-            border-radius: 12px;
-
-            background: #222;
-
-            color: white;
-
-            font-size: 15px;
-
-            cursor: pointer;
-
-        }
-
-
-        .buttons button:hover {
-
-            opacity: 0.85;
-
-        }
-
-
-        .secondary {
-
-            background: white !important;
-
-            color: #222 !important;
-
-            border: 1px solid #ddd !important;
-
-        }
-
-
-        /* =========================
-           MOBILE
-        ========================= */
-
-        @media (max-width: 600px) {
-
-            .search {
-
-                flex-direction: column;
-
-            }
-
-
-            .search button {
-
-                padding: 13px;
-
-            }
-
-
-            #map {
-
-                height: 450px;
-
-            }
-
-        }
-
-    </style>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VERSTA — Карта и планировщик маршрутов</title>
+  <meta name="description" content="VERSTA — быстрая интерактивная карта и планировщик маршрутов с поиском адресов, пошаговой навигацией и экспортом GPX.">
+  <meta property="og:title" content="VERSTA — Карта и планировщик маршрутов">
+  <meta property="og:description" content="Интерактивная карта и планировщик маршрутов с пошаговыми подсказками и локальным сохранением.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="./css/styles.css">
 </head>
-
-
 <body>
-
-
-<header>
-
-    <div class="logo">
-        VERSTA
-    </div>
-
-</header>
-
-
-<main class="container">
-
-
-    <!-- SEARCH -->
-
-    <div class="search">
-
-        <input
-            id="searchInput"
-            type="text"
-            placeholder="🔍 Куда направляемся?"
-        >
-
-        <button id="searchButton">
-            Найти
-        </button>
-
-    </div>
-
-
-    <!-- SEARCH RESULTS -->
-
-    <div id="searchResults"></div>
-
-
-    <!-- CUSTOM ROUTE MODE -->
-
-    <div id="customModeInfo">
-
-        ✏️ Режим создания маршрута включён.
-        Нажимайте на карту, чтобы добавлять точки.
-
-    </div>
-
-
-    <!-- SELECTED POINTS -->
-
-    <div id="selectedPoints">
-
-        <div class="point">
-
-            <span>A:</span>
-
-            <span id="pointA">
-                не выбрана
-            </span>
-
-        </div>
-
-
-        <div class="point">
-
-            <span>B:</span>
-
-            <span id="pointB">
-                не выбрана
-            </span>
-
-        </div>
-
-
-        <div
-            id="middlePoints"
-            style="display:none;"
-        >
-
-            <span>
-                Промежуточных точек:
-            </span>
-
-            <span id="middleCount">
-                0
-            </span>
-
-        </div>
-
-    </div>
-
-
-    <!-- ROUTE INFO -->
-
-    <div id="routeInfo">
-
-        <div class="route-title">
-
-            🛣️ Маршрут VERSTA
-
-        </div>
-
-
-        <div class="route-details">
-
-            <div id="routeDistance">
-                📏 —
-            </div>
-
-
-            <div id="routeDuration">
-                ⏱️ —
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- MAP -->
-
-    <div id="map"></div>
-
-
-    <!-- BUTTONS -->
-
-    <div class="buttons">
-
-
-        <button id="locationButton">
-
-            📍 Моё местоположение
-
-        </button>
-
-
-        <button id="customRouteButton">
-
-            ✚ Создать свой маршрут
-
-        </button>
-
-
-        <button id="routeButton">
-
-            🛣️ Построить маршрут
-
-        </button>
-
-
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
         <button
-            id="clearButton"
-            class="secondary"
+          id="mobileToggleBtn"
+          type="button"
+          class="mobile-toggle"
+          aria-expanded="true"
+          aria-controls="sidebar"
+          aria-label="Панель маршрута"
         >
-
-            ✕ Очистить
-
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
         </button>
+        <a href="./" class="wordmark">VERSTA</a>
+      </div>
 
+      <nav class="topbar-nav" aria-label="Разделы">
+        <button id="navPlanner" type="button" class="nav-link is-active" aria-current="page">
+          Маршрут
+        </button>
+        <button id="navSaved" type="button" class="nav-link">
+          Сохранённые <span id="savedCount" class="nav-count"></span>
+        </button>
+      </nav>
 
+      <div class="topbar-actions">
+        <button id="buildRouteBtn" type="button" class="btn-primary" disabled>
+          Построить маршрут
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside id="sidebar" class="sidebar is-open" aria-label="Панель планирования">
+        <!-- PLANNER VIEW -->
+        <section id="plannerView" class="sidebar-view">
+          <div class="sidebar-block">
+            <form id="searchForm" class="search-form" role="search" autocomplete="off">
+              <div class="search-field">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  id="searchInput"
+                  type="text"
+                  placeholder="Поиск адреса, места или координат..."
+                  aria-label="Поиск адреса"
+                >
+                <button id="searchClearBtn" type="button" class="search-clear" hidden aria-label="Очистить поиск">
+                  ×
+                </button>
+              </div>
+              <button id="searchSubmitBtn" type="submit" class="btn-secondary">
+                Найти
+              </button>
+            </form>
+
+            <div id="searchResults" class="search-results" hidden aria-live="polite"></div>
+          </div>
+
+          <div class="sidebar-block">
+            <div class="segmented" role="group" aria-label="Тип передвижения">
+              <button type="button" class="segmented-btn is-active" data-travel-mode="driving" aria-pressed="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 17h14v-5l-2-5H7l-2 5v5z"></path>
+                  <circle cx="7.5" cy="17.5" r="1.5"></circle>
+                  <circle cx="16.5" cy="17.5" r="1.5"></circle>
+                </svg>
+                <span class="mode-label">Авто</span>
+              </button>
+              <button type="button" class="segmented-btn" data-travel-mode="cycling" aria-pressed="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="5.5" cy="17.5" r="3.5"></circle>
+                  <circle cx="18.5" cy="17.5" r="3.5"></circle>
+                  <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"></path>
+                </svg>
+                <span class="mode-label">Вело</span>
+              </button>
+              <button type="button" class="segmented-btn" data-travel-mode="walking" aria-pressed="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="5" r="2"></circle>
+                  <path d="M10 22l2-7 3 3v4"></path>
+                  <path d="M14 13l-2-4-3 2-2 4"></path>
+                </svg>
+                <span class="mode-label">Пешком</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sidebar-block">
+            <div class="block-header">
+              <h2 id="waypointsHeading" class="block-title">Точки маршрута</h2>
+              <button id="pickOnMapBtn" type="button" class="btn-toggle" aria-pressed="false">
+                На карте
+              </button>
+            </div>
+
+            <div id="waypointsList" class="waypoints-list"></div>
+
+            <div class="block-footer">
+              <button id="reverseBtn" type="button" class="btn-ghost" disabled>
+                Поменять A ↔ B
+              </button>
+              <button id="clearBtn" type="button" class="btn-ghost btn-ghost--danger" disabled>
+                Очистить
+              </button>
+            </div>
+          </div>
+
+          <div id="routeSection" class="sidebar-block" hidden>
+            <div class="block-header">
+              <h2 id="routeSummaryTitle" class="block-title">Сводка маршрута</h2>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric">
+                <span id="metricDistanceLabel" class="metric-label">Расстояние</span>
+                <span id="metricDistance" class="metric-value">—</span>
+              </div>
+              <div class="metric">
+                <span id="metricDurationLabel" class="metric-label">В пути</span>
+                <span id="metricDuration" class="metric-value">—</span>
+              </div>
+              <div class="metric">
+                <span id="metricEtaLabel" class="metric-label">Прибытие</span>
+                <span id="metricEta" class="metric-value">—</span>
+              </div>
+            </div>
+
+            <p id="fallbackNotice" class="fallback-notice" hidden></p>
+
+            <div class="route-actions">
+              <button id="saveRouteBtn" type="button" class="btn-secondary">Сохранить</button>
+              <button id="exportGpxBtn" type="button" class="btn-secondary">GPX</button>
+              <button id="exportGeoJsonBtn" type="button" class="btn-secondary">GeoJSON</button>
+            </div>
+
+            <button
+              id="stepsToggleBtn"
+              type="button"
+              class="steps-toggle"
+              aria-expanded="false"
+              hidden
+            ></button>
+            <ol id="stepsList" class="steps-list" hidden></ol>
+          </div>
+        </section>
+
+        <!-- SAVED ROUTES VIEW -->
+        <section id="savedView" class="sidebar-view" hidden>
+          <div class="sidebar-block">
+            <div class="block-header">
+              <h2 id="savedHeading" class="block-title">Сохранённые маршруты</h2>
+              <button id="importGpxBtn" type="button" class="btn-secondary">
+                Импорт GPX
+              </button>
+              <input id="gpxFileInput" type="file" accept=".gpx,application/gpx+xml,text/xml" hidden>
+            </div>
+            <div id="savedList" class="saved-list"></div>
+          </div>
+        </section>
+      </aside>
+
+      <main class="map-stage">
+        <div id="map" class="map-canvas" role="application" aria-label="Интерактивная карта VERSTA"></div>
+
+        <div id="diagnosticBanner" class="diagnostic-banner" hidden role="alert">
+          <p id="diagnosticMessage" class="diagnostic-message"></p>
+          <div class="diagnostic-actions">
+            <button id="diagnosticRetryBtn" type="button" class="btn-inline btn-inline--primary" hidden></button>
+            <button id="diagnosticOfflineBtn" type="button" class="btn-inline" hidden></button>
+            <button id="diagnosticDismissBtn" type="button" class="btn-inline"></button>
+          </div>
+        </div>
+
+        <div id="drawBanner" class="draw-banner" hidden>
+          <span id="drawBannerText"></span>
+          <button id="drawDoneBtn" type="button" class="btn-inline btn-inline--primary">Готово</button>
+        </div>
+
+        <div class="map-controls" role="toolbar" aria-label="Управление картой">
+          <div class="map-control-group">
+            <button id="zoomInBtn" type="button" class="map-btn" aria-label="Приблизить" title="Приблизить">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <button id="zoomOutBtn" type="button" class="map-btn" aria-label="Отдалить" title="Отдалить">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="map-control-group">
+            <button id="locateBtn" type="button" class="map-btn" aria-label="Моё местоположение" title="Моё местоположение">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+              </svg>
+            </button>
+            <button id="fitRouteBtn" type="button" class="map-btn" aria-label="Показать весь маршрут" title="Показать весь маршрут" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+            <button id="layersToggleBtn" type="button" class="map-btn" aria-expanded="false" aria-controls="layersPopover" aria-label="Слой карты и настройки" title="Слой карты и настройки">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="layersPopover" class="layers-popover" hidden>
+          <div class="popover-group">
+            <span id="labelMapLayer" class="popover-label">Стиль карты</span>
+            <div class="popover-grid">
+              <button type="button" class="popover-opt is-active" data-map-layer="osm">OpenStreetMap</button>
+              <button type="button" class="popover-opt" data-map-layer="voyager">Светлая</button>
+              <button type="button" class="popover-opt" data-map-layer="topo">Топографическая</button>
+              <button type="button" class="popover-opt" data-map-layer="dark">Тёмная</button>
+              <button type="button" class="popover-opt popover-opt--full" data-map-layer="offline">Офлайн-сетка</button>
+            </div>
+          </div>
+
+          <div class="popover-group">
+            <span id="labelTheme" class="popover-label">Оформление</span>
+            <div class="popover-row">
+              <button type="button" class="popover-opt is-active" data-theme="light">Светлое</button>
+              <button type="button" class="popover-opt" data-theme="dark">Тёмное</button>
+            </div>
+          </div>
+
+          <div class="popover-group">
+            <span id="labelLang" class="popover-label">Язык</span>
+            <div class="popover-row">
+              <button type="button" class="popover-opt is-active" data-lang="ru">Русский</button>
+              <button type="button" class="popover-opt" data-lang="en">English</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mapContextMenu" class="context-menu" hidden role="menu"></div>
+        <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+      </main>
     </div>
+  </div>
 
-
-</main>
-
-
-<!-- Leaflet -->
-
-<script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
-</script>
-
-
-<script>
-
-
-    // ==================================================
-    // КАРТА
-    // ==================================================
-
-
-    const map =
-        L.map('map').setView(
-
-            [47.0945, 51.9236],
-
-            13
-
-        );
-
-
-    L.tileLayer(
-
-        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-
-        {
-
-            attribution:
-                '&copy; OpenStreetMap contributors'
-
-        }
-
-    ).addTo(map);
-
-
-
-    // ==================================================
-    // ПЕРЕМЕННЫЕ
-    // ==================================================
-
-
-    let userMarker = null;
-
-    let searchMarkers = [];
-
-    let routeLine = null;
-
-
-    // Точки маршрута
-
-    let routePoints = [];
-
-
-    // Режим создания маршрута
-
-    let customRouteMode = false;
-
-
-
-    // ==================================================
-    // ELEMENTS
-    // ==================================================
-
-
-    const searchInput =
-        document.getElementById(
-            'searchInput'
-        );
-
-
-    const searchButton =
-        document.getElementById(
-            'searchButton'
-        );
-
-
-    const searchResults =
-        document.getElementById(
-            'searchResults'
-        );
-
-
-    const pointAText =
-        document.getElementById(
-            'pointA'
-        );
-
-
-    const pointBText =
-        document.getElementById(
-            'pointB'
-        );
-
-
-    const customRouteButton =
-        document.getElementById(
-            'customRouteButton'
-        );
-
-
-    const customModeInfo =
-        document.getElementById(
-            'customModeInfo'
-        );
-
-
-    const middlePoints =
-        document.getElementById(
-            'middlePoints'
-        );
-
-
-    const middleCount =
-        document.getElementById(
-            'middleCount'
-        );
-
-
-
-    // ==================================================
-    // ПОИСК
-    // ==================================================
-
-
-    async function searchPlace() {
-
-
-        const query =
-            searchInput.value.trim();
-
-
-        if (!query) {
-
-            return;
-
-        }
-
-
-        searchResults.innerHTML =
-
-            '<div class="search-result">' +
-
-            '🔎 Ищем...' +
-
-            '</div>';
-
-
-        try {
-
-
-            const url =
-
-                'https://nominatim.openstreetmap.org/search?' +
-
-                'q=' +
-
-                encodeURIComponent(query) +
-
-                '&format=jsonv2' +
-
-                '&limit=5' +
-
-                '&accept-language=ru';
-
-
-            const response =
-                await fetch(url);
-
-
-            if (!response.ok) {
-
-                throw new Error(
-                    'Ошибка поиска'
-                );
-
-            }
-
-
-            const data =
-                await response.json();
-
-
-            searchResults.innerHTML =
-                '';
-
-
-            if (data.length === 0) {
-
-                searchResults.innerHTML =
-
-                    '<div class="search-result">' +
-
-                    '❌ Ничего не найдено' +
-
-                    '</div>';
-
-                return;
-
-            }
-
-
-            data.forEach(
-
-                function(place) {
-
-
-                    const result =
-                        document.createElement(
-                            'div'
-                        );
-
-
-                    result.className =
-                        'search-result';
-
-
-                    const title =
-                        document.createElement(
-                            'div'
-                        );
-
-
-                    title.className =
-                        'search-result-title';
-
-
-                    title.textContent =
-
-                        place.name ||
-
-                        place.display_name;
-
-
-                    const address =
-                        document.createElement(
-                            'div'
-                        );
-
-
-                    address.className =
-                        'search-result-address';
-
-
-                    address.textContent =
-                        place.display_name;
-
-
-                    const buttons =
-                        document.createElement(
-                            'div'
-                        );
-
-
-                    buttons.className =
-                        'result-buttons';
-
-
-
-                    // ОТСЮДА
-
-                    const fromButton =
-                        document.createElement(
-                            'button'
-                        );
-
-
-                    fromButton.textContent =
-                        'Отсюда';
-
-
-                    fromButton.addEventListener(
-
-                        'click',
-
-                        function() {
-
-                            addSearchPoint(
-                                place,
-                                'A'
-                            );
-
-                        }
-
-                    );
-
-
-
-                    // СЮДА
-
-                    const toButton =
-                        document.createElement(
-                            'button'
-                        );
-
-
-                    toButton.textContent =
-                        'Сюда';
-
-
-                    toButton.className =
-                        'secondary';
-
-
-                    toButton.addEventListener(
-
-                        'click',
-
-                        function() {
-
-                            addSearchPoint(
-                                place,
-                                'B'
-                            );
-
-                        }
-
-                    );
-
-
-                    buttons.appendChild(
-                        fromButton
-                    );
-
-
-                    buttons.appendChild(
-                        toButton
-                    );
-
-
-                    result.appendChild(
-                        title
-                    );
-
-
-                    result.appendChild(
-                        address
-                    );
-
-
-                    result.appendChild(
-                        buttons
-                    );
-
-
-                    searchResults.appendChild(
-                        result
-                    );
-
-                }
-
-            );
-
-
-        }
-
-
-        catch (error) {
-
-
-            console.error(error);
-
-
-            searchResults.innerHTML =
-
-                '<div class="search-result">' +
-
-                '❌ Ошибка поиска' +
-
-                '</div>';
-
-        }
-
-    }
-
-
-
-    // ==================================================
-    // ДОБАВЛЕНИЕ ТОЧКИ ИЗ ПОИСКА
-    // ==================================================
-
-
-    function addSearchPoint(
-        place,
-        type
-    ) {
-
-
-        const point = {
-
-            lat:
-                parseFloat(
-                    place.lat
-                ),
-
-            lon:
-                parseFloat(
-                    place.lon
-                ),
-
-            name:
-                place.display_name
-
-        };
-
-
-        if (type === 'A') {
-
-
-            // Удаляем старую A
-
-            if (routePoints.length > 0) {
-
-                routePoints[0] = point;
-
-            } else {
-
-                routePoints.push(
-                    point
-                );
-
-            }
-
-        }
-
-
-        else {
-
-
-            // B становится последней точкой
-
-            if (routePoints.length === 0) {
-
-                routePoints.push(
-                    point
-                );
-
-            }
-
-            else if (routePoints.length === 1) {
-
-                routePoints.push(
-                    point
-                );
-
-            }
-
-            else {
-
-                routePoints[
-                    routePoints.length - 1
-                ] = point;
-
-            }
-
-        }
-
-
-        updatePointsUI();
-
-
-        map.setView(
-
-            [
-                point.lat,
-                point.lon
-            ],
-
-            16
-
-        );
-
-
-        createMarker(
-
-            point,
-
-            type
-
-        );
-
-
-        searchResults.innerHTML =
-            '';
-
-    }
-
-
-
-    // ==================================================
-    // СОЗДАНИЕ МАРКЕРА
-    // ==================================================
-
-
-    function createMarker(
-        point,
-        label
-    ) {
-
-
-        const marker =
-            L.marker([
-
-                point.lat,
-                point.lon
-
-            ]).addTo(map);
-
-
-        marker.bindPopup(
-
-            '📍 Точка ' +
-            label
-
-        );
-
-
-        searchMarkers.push(
-            marker
-        );
-
-    }
-
-
-
-    // ==================================================
-    // ОБНОВЛЕНИЕ СПИСКА ТОЧЕК
-    // ==================================================
-
-
-    function updatePointsUI() {
-
-
-        if (
-            routePoints.length >= 1
-        ) {
-
-            pointAText.textContent =
-
-                routePoints[0].name;
-
-        }
-
-        else {
-
-            pointAText.textContent =
-                'не выбрана';
-
-        }
-
-
-        if (
-            routePoints.length >= 2
-        ) {
-
-            pointBText.textContent =
-
-                routePoints[
-                    routePoints.length - 1
-                ].name;
-
-        }
-
-        else {
-
-            pointBText.textContent =
-                'не выбрана';
-
-        }
-
-
-        const middle =
-            Math.max(
-
-                routePoints.length - 2,
-
-                0
-
-            );
-
-
-        middleCount.textContent =
-            middle;
-
-
-        if (middle > 0) {
-
-            middlePoints.style.display =
-                'block';
-
-        }
-
-        else {
-
-            middlePoints.style.display =
-                'none';
-
-        }
-
-    }
-
-
-
-    // ==================================================
-    // ПОИСК КНОПКА
-    // ==================================================
-
-
-    searchButton.addEventListener(
-
-        'click',
-
-        searchPlace
-
-    );
-
-
-
-    // ==================================================
-    // ENTER
-    // ==================================================
-
-
-    searchInput.addEventListener(
-
-        'keydown',
-
-        function(event) {
-
-            if (
-                event.key === 'Enter'
-            ) {
-
-                searchPlace();
-
-            }
-
-        }
-
-    );
-
-
-
-    // ==================================================
-    // СОЗДАНИЕ СОБСТВЕННОГО МАРШРУТА
-    // ==================================================
-
-
-    customRouteButton.addEventListener(
-
-        'click',
-
-        function() {
-
-
-            customRouteMode =
-                !customRouteMode;
-
-
-            if (
-                customRouteMode
-            ) {
-
-
-                customRouteButton.textContent =
-
-                    '✓ Режим включён';
-
-
-                customModeInfo.style.display =
-                    'block';
-
-
-            }
-
-
-            else {
-
-
-                customRouteButton.textContent =
-
-                    '✚ Создать свой маршрут';
-
-
-                customModeInfo.style.display =
-                    'none';
-
-            }
-
-        }
-
-    );
-
-
-
-    // ==================================================
-    // КЛИК ПО КАРТЕ
-    // ==================================================
-
-
-    map.on(
-
-        'click',
-
-        function(event) {
-
-
-            if (
-                !customRouteMode
-            ) {
-
-                return;
-
-            }
-
-
-            const point = {
-
-                lat:
-                    event.latlng.lat,
-
-                lon:
-                    event.latlng.lng,
-
-                name:
-                    'Точка на карте'
-
-            };
-
-
-            // Добавляем точку
-
-            routePoints.push(
-                point
-            );
-
-
-            const number =
-                routePoints.length;
-
-
-            // Маркер
-
-            const marker =
-                L.marker([
-
-                    point.lat,
-                    point.lon
-
-                ]).addTo(map);
-
-
-            marker.bindPopup(
-
-                '📍 Точка ' +
-                number
-
-            );
-
-
-            searchMarkers.push(
-                marker
-            );
-
-
-            updatePointsUI();
-
-        }
-
-    );
-
-
-
-    // ==================================================
-    // ГЕОЛОКАЦИЯ
-    // ==================================================
-
-
-    document
-
-        .getElementById(
-            'locationButton'
-        )
-
-        .addEventListener(
-
-            'click',
-
-            function() {
-
-
-                if (
-                    !navigator.geolocation
-                ) {
-
-
-                    alert(
-
-                        'Геолокация не поддерживается.'
-
-                    );
-
-
-                    return;
-
-                }
-
-
-                navigator.geolocation
-                    .getCurrentPosition(
-
-                        function(position) {
-
-
-                            const latitude =
-                                position.coords.latitude;
-
-
-                            const longitude =
-                                position.coords.longitude;
-
-
-                            map.setView(
-
-                                [
-                                    latitude,
-                                    longitude
-                                ],
-
-                                16
-
-                            );
-
-
-                            if (userMarker) {
-
-                                map.removeLayer(
-                                    userMarker
-                                );
-
-                            }
-
-
-                            userMarker =
-                                L.marker([
-
-                                    latitude,
-                                    longitude
-
-                                ]).addTo(map);
-
-
-                            userMarker
-
-                                .bindPopup(
-                                    '📍 Вы здесь'
-                                )
-
-                                .openPopup();
-
-                        },
-
-
-                        function() {
-
-
-                            alert(
-
-                                'Не удалось определить местоположение.'
-
-                            );
-
-                        }
-
-                    );
-
-            }
-
-        );
-
-
-
-    // ==================================================
-    // ПОСТРОЕНИЕ МАРШРУТА
-    // ==================================================
-
-
-    document
-
-        .getElementById(
-            'routeButton'
-        )
-
-        .addEventListener(
-
-            'click',
-
-            buildRoute
-
-        );
-
-
-
-    async function buildRoute() {
-
-
-        if (
-            routePoints.length < 2
-        ) {
-
-
-            alert(
-
-                'Нужно выбрать минимум две точки.'
-
-            );
-
-
-            return;
-
-        }
-
-
-        // Все координаты
-
-        const coordinates =
-
-            routePoints
-
-                .map(
-
-                    function(point) {
-
-                        return (
-
-                            point.lon +
-
-                            ',' +
-
-                            point.lat
-
-                        );
-
-                    }
-
-                )
-
-                .join(';');
-
-
-
-        // OSRM
-
-        const url =
-
-            'https://router.project-osrm.org/route/v1/driving/' +
-
-            coordinates +
-
-            '?overview=full&geometries=geojson';
-
-
-
-        try {
-
-
-            const response =
-                await fetch(url);
-
-
-            if (!response.ok) {
-
-                throw new Error(
-                    'Ошибка маршрута'
-                );
-
-            }
-
-
-            const data =
-                await response.json();
-
-
-            if (
-                data.code !== 'Ok'
-            ) {
-
-                throw new Error(
-                    'Маршрут не найден'
-                );
-
-            }
-
-
-            const route =
-                data.routes[0];
-
-
-            // Удаляем старый маршрут
-
-            if (routeLine) {
-
-                map.removeLayer(
-                    routeLine
-                );
-
-            }
-
-
-            // Рисуем маршрут
-
-            routeLine =
-
-                L.geoJSON(
-
-                    route.geometry,
-
-                    {
-
-                        style: {
-
-                            color: '#222',
-
-                            weight: 6,
-
-                            opacity: 0.8
-
-                        }
-
-                    }
-
-                ).addTo(map);
-
-
-            // Приближаем карту
-
-            map.fitBounds(
-
-                routeLine.getBounds(),
-
-                {
-
-                    padding: [
-                        30,
-                        30
-                    ]
-
-                }
-
-            );
-
-
-            // Расстояние
-
-            const distanceKm =
-
-                (
-
-                    route.distance /
-
-                    1000
-
-                ).toFixed(1);
-
-
-            // Время
-
-            const minutes =
-
-                Math.round(
-
-                    route.duration /
-
-                    60
-
-                );
-
-
-            document
-
-                .getElementById(
-                    'routeDistance'
-                )
-
-                .textContent =
-
-                    '📏 ' +
-
-                    distanceKm +
-
-                    ' км';
-
-
-            document
-
-                .getElementById(
-                    'routeDuration'
-                )
-
-                .textContent =
-
-                    '⏱️ ' +
-
-                    minutes +
-
-                    ' мин';
-
-
-            document
-
-                .getElementById(
-                    'routeInfo'
-                )
-
-                .style.display =
-                    'block';
-
-
-        }
-
-
-        catch (error) {
-
-
-            console.error(error);
-
-
-            alert(
-
-                'Не удалось построить маршрут.'
-
-            );
-
-        }
-
-    }
-
-
-
-    // ==================================================
-    // ОЧИСТКА
-    // ==================================================
-
-
-    document
-
-        .getElementById(
-            'clearButton'
-        )
-
-        .addEventListener(
-
-            'click',
-
-            function() {
-
-
-                routePoints = [];
-
-
-                customRouteMode =
-                    false;
-
-
-                customRouteButton.textContent =
-
-                    '✚ Создать свой маршрут';
-
-
-                customModeInfo.style.display =
-                    'none';
-
-
-                pointAText.textContent =
-                    'не выбрана';
-
-
-                pointBText.textContent =
-                    'не выбрана';
-
-
-                middlePoints.style.display =
-                    'none';
-
-
-                searchInput.value =
-                    '';
-
-
-                searchResults.innerHTML =
-                    '';
-
-
-                // Удаляем маркеры
-
-                searchMarkers.forEach(
-
-                    function(marker) {
-
-                        map.removeLayer(
-                            marker
-                        );
-
-                    }
-
-                );
-
-
-                searchMarkers = [];
-
-
-                // Удаляем маршрут
-
-                if (routeLine) {
-
-                    map.removeLayer(
-                        routeLine
-                    );
-
-                    routeLine = null;
-
-                }
-
-
-                document
-
-                    .getElementById(
-                        'routeInfo'
-                    )
-
-                    .style.display =
-                        'none';
-
-            }
-
-        );
-
-
-</script>
-
-
+  <script type="module" src="./js/app.js"></script>
 </body>
-
 </html>
