@@ -335,6 +335,10 @@ async function startServer() {
     res.status(200).json({ ok: true });
   });
 
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ ok: true, proxy: true });
+  });
+
   const blocked = new Set(['/server.js', '/vite.config.js', '/package.json', '/package-lock.json']);
   app.use((req, res, next) => {
     if (blocked.has(req.path)) return res.status(404).end();

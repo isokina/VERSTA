@@ -1,9 +1,15 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { defineConfig } from 'vite';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 /**
- * Emits classic non-CORS <script defer> and <link rel="stylesheet"> tags so
- * preview iframes with partitioned auth cookies always load JS & CSS reliably
- * without CORS module-script or HMR runtime failures.
+ * Emits classic non-CORS <script defer> and <link rel="stylesheet"> tags and
+ * copies /vendor into /dist/vendor so both GitHub Pages (root static files)
+ * and AI Studio / local Express (dist/) work seamlessly.
  */
 function classicBundleHtmlPlugin() {
   return {
@@ -15,15 +21,19 @@ function classicBundleHtmlPlugin() {
         .replace(/<link\s+rel="stylesheet"\s+crossorigin\s+href="([^"]+)"\s*\/?>/g, '<link rel="stylesheet" href="$1">')
         .replace(/<link\s+rel="modulepreload"[^>]*>/g, '');
     },
+    closeBundle() {
+      const srcVendor = path.join(__dirname, 'vendor');
+      const dstVendor = path.join(__dirname, 'dist', 'vendor');
+      if (fs.existsSync(srcVendor)) {
+        fs.cpSync(srcVendor, dstVendor, { recursive: true });
+      }
+    },
   };
 }
 
 export default defineConfig({
   base: './',
   plugins: [classicBundleHtmlPlugin()],
-  optimizeDeps: {
-    include: ['leaflet'],
-  },
   server: {
     host: '0.0.0.0',
     port: 3000,

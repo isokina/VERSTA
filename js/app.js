@@ -22,7 +22,7 @@ import {
   saveCurrentRoute,
   deleteSavedRoute,
 } from './state.js';
-import { searchPlaces, reverseGeocode, fetchRoute } from './api.js';
+import { searchPlaces, reverseGeocode, fetchRoute, detectLocalProxy, isStaticHostHint } from './api.js';
 import { VerstaMap } from './map.js';
 import { VerstaUI } from './ui.js';
 import { exportRouteToGpx, exportRouteToGeoJson, parseGpxText } from './gpx.js';
@@ -380,57 +380,67 @@ function initApp() {
 
   // Guarded Leaflet map bootstrap.
   try {
-    map = new VerstaMap('map', {
-      onMapClick(lat, lon) {
-        ui.hideContextMenu();
-        if (!getState().customRouteMode) return;
-        addPointFromCoordinates(lat, lon, 'append');
-      },
-      onMapContextMenu(info) {
-        ui.showContextMenu(info, getState().lang);
-      },
-      onMapInteract() {
-        ui.hideContextMenu();
-      },
-      onMarkerDrag(id, lat, lon) {
-        updateWaypoint(id, {
-          lat,
-          lon,
-          name: `${lat.toFixed(4)}, ${lon.toFixed(4)}`,
-        });
-        enrichPointAddress(id, lat, lon);
-        maybeAutoCalculate({ fit: false });
-      },
-      onTileHealthy() {
-        const diag = getState().diagnostic;
-        if (diag && (diag.code === 'tiles-osm' || diag.code === 'tiles-offline')) {
-          clearDiagnostic();
-        }
-      },
-      onTileFallback({ to }) {
-        setMapLayer(to);
-        if (to === 'offline') {
-          setDiagnostic({
-            code: 'tiles-offline',
-            tone: 'warning',
-            canRetry: true,
-            canSwitchOffline: false,
+    const initialUseProxy = !isStaticHostHint();
+    map = new VerstaMap(
+      'map',
+      {
+        onMapClick(lat, lon) {
+          ui.hideContextMenu();
+          if (!getState().customRouteMode) return;
+          addPointFromCoordinates(lat, lon, 'append');
+        },
+        onMapContextMenu(info) {
+          ui.showContextMenu(info, getState().lang);
+        },
+        onMapInteract() {
+          ui.hideContextMenu();
+        },
+        onMarkerDrag(id, lat, lon) {
+          updateWaypoint(id, {
+            lat,
+            lon,
+            name: `${lat.toFixed(4)}, ${lon.toFixed(4)}`,
           });
-        } else {
-          setDiagnostic({
-            code: 'tiles-osm',
-            tone: 'warning',
-            canRetry: false,
-            canSwitchOffline: true,
-          });
-        }
+          enrichPointAddress(id, lat, lon);
+          maybeAutoCalculate({ fit: false });
+        },
+        onTileHealthy() {
+          const diag = getState().diagnostic;
+          if (diag && (diag.code === 'tiles-osm' || diag.code === 'tiles-offline')) {
+            clearDiagnostic();
+          }
+        },
+        onTileFallback({ to }) {
+          setMapLayer(to);
+          if (to === 'offline') {
+            setDiagnostic({
+              code: 'tiles-offline',
+              tone: 'warning',
+              canRetry: true,
+              canSwitchOffline: false,
+            });
+          } else {
+            setDiagnostic({
+              code: 'tiles-osm',
+              tone: 'warning',
+              canRetry: false,
+              canSwitchOffline: true,
+            });
+          }
+        },
       },
-    });
+      { useProxy: initialUseProxy }
+    );
 
     map.setTheme(initial.theme);
     map.setBaseLayer(initial.mapLayer);
     map.setCustomMode(initial.customRouteMode);
     map.syncWaypoints(initial.waypoints);
+
+    // Confirm whether local proxy exists (for custom static domains outside *.github.io).
+    detectLocalProxy().then((hasProxy) => {
+      map?.setUseProxy(hasProxy);
+    });
   } catch (err) {
     setDiagnostic({
       code: 'runtime',

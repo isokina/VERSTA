@@ -1,11 +1,70 @@
 let activeSearchController = null;
 let activeRouteController = null;
+let proxyCheckPromise = null;
 
 const SPEED_MPS = {
   driving: 13.9, // ~50 km/h average fallback
   cycling: 4.4, // ~16 km/h
   walking: 1.35, // ~4.9 km/h
 };
+
+const DIRECT_ROUTE_PROVIDERS = {
+  driving: [
+    'https://routing.openstreetmap.de/routed-car/route/v1/driving',
+    'https://router.project-osrm.org/route/v1/driving',
+  ],
+  cycling: [
+    'https://routing.openstreetmap.de/routed-bike/route/v1/driving',
+    'https://router.project-osrm.org/route/v1/driving',
+  ],
+  walking: [
+    'https://routing.openstreetmap.de/routed-foot/route/v1/driving',
+    'https://router.project-osrm.org/route/v1/driving',
+  ],
+};
+
+export function isStaticHostHint() {
+  try {
+    const { protocol, hostname } = window.location;
+    if (protocol === 'file:') return true;
+    return hostname.endsWith('.github.io');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Detects whether the local VERSTA Express proxy (/api/*) is available.
+ * Returns false immediately on GitHub Pages (*.github.io) so static hosting
+ * uses direct Nominatim / OSRM / OSM tile endpoints with zero delay.
+ */
+export function detectLocalProxy() {
+  if (proxyCheckPromise) return proxyCheckPromise;
+  if (isStaticHostHint()) {
+    proxyCheckPromise = Promise.resolve(false);
+    return proxyCheckPromise;
+  }
+
+  proxyCheckPromise = (async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 1500);
+    try {
+      const res = await fetch('./api/health', {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Boolean(data && data.proxy === true);
+    } catch {
+      return false;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  })();
+
+  return proxyCheckPromise;
+}
 
 /**
  * Supports direct coordinate entry like "47.0945, 51.9236" in addition to geocoding.
@@ -24,6 +83,21 @@ function parseDirectCoordinates(query) {
   };
 }
 
+function normalizeSearchItems(data, fallbackQuery) {
+  if (!Array.isArray(data)) return [];
+  return data.map((item) => {
+    const parts = (item.display_name || '').split(',').map((s) => s.trim());
+    const primary = item.name || parts[0] || fallbackQuery;
+    const secondary = parts.slice(item.name ? 1 : 0, 4).join(', ');
+    return {
+      lat: Number(item.lat),
+      lon: Number(item.lon),
+      name: primary,
+      address: secondary || item.display_name || '',
+    };
+  });
+}
+
 export async function searchPlaces(query, lang = 'ru') {
   const trimmed = query.trim();
   if (!trimmed) return [];
@@ -35,57 +109,97 @@ export async function searchPlaces(query, lang = 'ru') {
     activeSearchController.abort();
   }
   activeSearchController = new AbortController();
+  const { signal } = activeSearchController;
+  const safeLang = lang === 'en' ? 'en' : 'ru';
+  const useProxy = await detectLocalProxy();
 
-  const params = new URLSearchParams({
+  if (useProxy) {
+    try {
+      const params = new URLSearchParams({ q: trimmed, lang: safeLang });
+      const response = await fetch(`./api/search?${params.toString()}`, {
+        signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (response.ok) {
+        return normalizeSearchItems(await response.json(), trimmed);
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+    }
+  }
+
+  // Direct Nominatim geocoding (used on GitHub Pages & static deployments).
+  const directParams = new URLSearchParams({
     q: trimmed,
-    lang: lang === 'en' ? 'en' : 'ru',
+    format: 'jsonv2',
+    limit: '6',
+    addressdetails: '1',
+    'accept-language': safeLang,
   });
 
-  const response = await fetch(`./api/search?${params.toString()}`, {
-    signal: activeSearchController.signal,
-    headers: { Accept: 'application/json' },
-  });
+  const response = await fetch(
+    `https://nominatim.openstreetmap.org/search?${directParams.toString()}`,
+    {
+      signal,
+      headers: { Accept: 'application/json' },
+    }
+  );
 
   if (!response.ok) {
     throw new Error(`Search HTTP ${response.status}`);
   }
 
-  const data = await response.json();
-  if (!Array.isArray(data)) return [];
+  return normalizeSearchItems(await response.json(), trimmed);
+}
 
-  return data.map((item) => {
-    const parts = (item.display_name || '').split(',').map((s) => s.trim());
-    const primary = item.name || parts[0] || trimmed;
-    const secondary = parts.slice(item.name ? 1 : 0, 4).join(', ');
-    return {
-      lat: Number(item.lat),
-      lon: Number(item.lon),
-      name: primary,
-      address: secondary || item.display_name || '',
-    };
-  });
+function normalizeReverseResult(data, lat, lon) {
+  if (!data || typeof data !== 'object') return null;
+  const addr = data.address || {};
+  const road = [addr.road, addr.house_number].filter(Boolean).join(', ');
+  const locality = addr.city || addr.town || addr.village || addr.suburb || '';
+  const name = data.name || road || locality || `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+  return {
+    name,
+    address: data.display_name || '',
+  };
 }
 
 export async function reverseGeocode(lat, lon, lang = 'ru') {
+  const safeLang = lang === 'en' ? 'en' : 'ru';
+  const useProxy = await detectLocalProxy();
+
+  if (useProxy) {
+    try {
+      const params = new URLSearchParams({
+        lat: String(lat),
+        lon: String(lon),
+        lang: safeLang,
+      });
+      const response = await fetch(`./api/reverse?${params.toString()}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (response.ok) {
+        return normalizeReverseResult(await response.json(), lat, lon);
+      }
+    } catch {
+      // Fall through to direct Nominatim reverse geocoding.
+    }
+  }
+
   try {
-    const params = new URLSearchParams({
-      lat: String(lat),
-      lon: String(lon),
-      lang: lang === 'en' ? 'en' : 'ru',
+    const directParams = new URLSearchParams({
+      lat: Number(lat).toFixed(6),
+      lon: Number(lon).toFixed(6),
+      format: 'jsonv2',
+      zoom: '18',
+      'accept-language': safeLang,
     });
-    const response = await fetch(`./api/reverse?${params.toString()}`, {
-      headers: { Accept: 'application/json' },
-    });
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?${directParams.toString()}`,
+      { headers: { Accept: 'application/json' } }
+    );
     if (!response.ok) return null;
-    const data = await response.json();
-    const addr = data.address || {};
-    const road = [addr.road, addr.house_number].filter(Boolean).join(', ');
-    const locality = addr.city || addr.town || addr.village || addr.suburb || '';
-    const name = data.name || road || locality || `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-    return {
-      name,
-      address: data.display_name || '',
-    };
+    return normalizeReverseResult(await response.json(), lat, lon);
   } catch {
     return null;
   }
@@ -124,39 +238,7 @@ function buildDirectFallbackRoute(points, profile) {
   };
 }
 
-export async function fetchRoute(points, profile = 'driving') {
-  if (!points || points.length < 2) {
-    throw new Error('At least two waypoints are required');
-  }
-
-  if (activeRouteController) {
-    activeRouteController.abort();
-  }
-  activeRouteController = new AbortController();
-  const { signal } = activeRouteController;
-
-  const coords = points.map((p) => `${p.lon},${p.lat}`).join(';');
-  const params = new URLSearchParams({ profile, coords });
-
-  let rawRoute = null;
-  try {
-    const response = await fetch(`./api/route?${params.toString()}`, {
-      signal,
-      headers: { Accept: 'application/json' },
-    });
-    if (!response.ok) {
-      throw new Error(`Route HTTP ${response.status}`);
-    }
-    const data = await response.json();
-    if (data?.code !== 'Ok' || !data.routes?.length) {
-      throw new Error(data?.message || 'No route found');
-    }
-    rawRoute = data.routes[0];
-  } catch (err) {
-    if (err.name === 'AbortError') throw err;
-    return buildDirectFallbackRoute(points, profile);
-  }
-
+function formatOsrmRoute(rawRoute, profile) {
   const steps = [];
   for (const leg of rawRoute.legs || []) {
     for (const step of leg.steps || []) {
@@ -177,4 +259,61 @@ export async function fetchRoute(points, profile = 'driving') {
     profile,
     isFallback: false,
   };
+}
+
+export async function fetchRoute(points, profile = 'driving') {
+  if (!points || points.length < 2) {
+    throw new Error('At least two waypoints are required');
+  }
+
+  if (activeRouteController) {
+    activeRouteController.abort();
+  }
+  activeRouteController = new AbortController();
+  const { signal } = activeRouteController;
+
+  const safeProfile = DIRECT_ROUTE_PROVIDERS[profile] ? profile : 'driving';
+  const coords = points.map((p) => `${Number(p.lon).toFixed(6)},${Number(p.lat).toFixed(6)}`).join(';');
+  const useProxy = await detectLocalProxy();
+
+  if (useProxy) {
+    try {
+      const params = new URLSearchParams({ profile: safeProfile, coords });
+      const response = await fetch(`./api/route?${params.toString()}`, {
+        signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data?.code === 'Ok' && data.routes?.length) {
+          return formatOsrmRoute(data.routes[0], safeProfile);
+        }
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+    }
+  }
+
+  // Direct OSRM routing (used on GitHub Pages & static deployments, or if local proxy fails).
+  const providers = DIRECT_ROUTE_PROVIDERS[safeProfile];
+  for (const baseUrl of providers) {
+    try {
+      const response = await fetch(
+        `${baseUrl}/${coords}?overview=full&geometries=geojson&steps=true`,
+        {
+          signal,
+          headers: { Accept: 'application/json' },
+        }
+      );
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data?.code === 'Ok' && data.routes?.length) {
+        return formatOsrmRoute(data.routes[0], safeProfile);
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+    }
+  }
+
+  return buildDirectFallbackRoute(points, safeProfile);
 }

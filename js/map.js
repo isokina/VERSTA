@@ -1,11 +1,8 @@
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-
 const DEFAULT_CENTER = [47.0945, 51.9236];
 const DEFAULT_ZOOM = 13;
 
-// Same-origin proxied map tile layers (eliminates iframe CORS/Referer blocking).
-const TILE_LAYERS = {
+// Same-origin proxied tile templates (when local Express server is running).
+const PROXY_TILE_LAYERS = {
   osm: {
     url: './api/tiles/osm/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
@@ -28,6 +25,41 @@ const TILE_LAYERS = {
   },
 };
 
+// Direct public tile templates (for GitHub Pages & any static deployment without Node backend).
+const DIRECT_TILE_LAYERS = {
+  osm: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19,
+  },
+  voyager: {
+    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    subdomains: 'abcd',
+    maxZoom: 19,
+  },
+  topo: {
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors, SRTM | OpenTopoMap',
+    subdomains: 'abc',
+    maxZoom: 17,
+  },
+  dark: {
+    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    subdomains: 'abcd',
+    maxZoom: 19,
+  },
+};
+
+function getLeaflet() {
+  const leaflet = window.L;
+  if (!leaflet || typeof leaflet.map !== 'function') {
+    throw new Error('Leaflet library failed to load');
+  }
+  return leaflet;
+}
+
 function tileToLatLon(x, y, z) {
   const n = Math.pow(2, z);
   const lon = (x / n) * 360 - 180;
@@ -36,7 +68,7 @@ function tileToLatLon(x, y, z) {
   return { lat, lon };
 }
 
-function createOfflineGridLayer(theme = 'light') {
+function createOfflineGridLayer(L, theme = 'light') {
   const OfflineGrid = L.GridLayer.extend({
     createTile(coords) {
       const tile = document.createElement('canvas');
@@ -108,7 +140,7 @@ function getWaypointVariant(index, total) {
   return 'stop';
 }
 
-function createPinIcon(label, variant) {
+function createPinIcon(L, label, variant) {
   return L.divIcon({
     className: 'versta-pin-wrapper',
     html: `<div class="versta-pin versta-pin--${variant}"><span>${label}</span></div>`,
@@ -119,15 +151,17 @@ function createPinIcon(label, variant) {
 }
 
 export class VerstaMap {
-  constructor(containerId, callbacks = {}) {
+  constructor(containerId, callbacks = {}, options = {}) {
+    this.L = getLeaflet();
     this.container = document.getElementById(containerId);
     if (!this.container) {
       throw new Error(`Map container #${containerId} not found`);
     }
 
     this.callbacks = callbacks;
+    this.useProxy = Boolean(options.useProxy);
     this.theme = 'light';
-    this.map = L.map(containerId, {
+    this.map = this.L.map(containerId, {
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       zoomControl: false,
@@ -140,9 +174,9 @@ export class VerstaMap {
     this.tileSuccesses = 0;
     this.fallbackTriggered = false;
 
-    this.waypointLayer = L.layerGroup().addTo(this.map);
-    this.routeLayer = L.layerGroup().addTo(this.map);
-    this.userLayer = L.layerGroup().addTo(this.map);
+    this.waypointLayer = this.L.layerGroup().addTo(this.map);
+    this.routeLayer = this.L.layerGroup().addTo(this.map);
+    this.userLayer = this.L.layerGroup().addTo(this.map);
     this.routeBounds = null;
     this.customMode = true;
 
@@ -176,6 +210,15 @@ export class VerstaMap {
     window.setTimeout(() => this.map.invalidateSize({ animate: false }), 250);
   }
 
+  setUseProxy(enabled) {
+    const next = Boolean(enabled);
+    if (this.useProxy === next) return;
+    this.useProxy = next;
+    if (this.activeLayerKey && this.activeLayerKey !== 'offline') {
+      this.setBaseLayer(this.activeLayerKey, { force: true });
+    }
+  }
+
   setTheme(theme) {
     this.theme = theme === 'dark' ? 'dark' : 'light';
     if (this.activeLayerKey === 'offline') {
@@ -184,7 +227,7 @@ export class VerstaMap {
   }
 
   setBaseLayer(layerKey, { force = false } = {}) {
-    const key = layerKey === 'offline' || TILE_LAYERS[layerKey] ? layerKey : 'osm';
+    const key = layerKey === 'offline' || DIRECT_TILE_LAYERS[layerKey] ? layerKey : 'osm';
     if (!force && this.activeLayerKey === key && this.activeTileLayer) return;
 
     if (this.activeTileLayer) {
@@ -198,15 +241,21 @@ export class VerstaMap {
     this.activeLayerKey = key;
 
     if (key === 'offline') {
-      this.activeTileLayer = createOfflineGridLayer(this.theme).addTo(this.map);
+      this.activeTileLayer = createOfflineGridLayer(this.L, this.theme).addTo(this.map);
       return;
     }
 
-    const cfg = TILE_LAYERS[key];
-    const layer = L.tileLayer(cfg.url, {
+    const catalog = this.useProxy ? PROXY_TILE_LAYERS : DIRECT_TILE_LAYERS;
+    const cfg = catalog[key];
+    const layerOpts = {
       attribution: cfg.attribution,
       maxZoom: cfg.maxZoom,
-    });
+    };
+    if (cfg.subdomains) {
+      layerOpts.subdomains = cfg.subdomains;
+    }
+
+    const layer = this.L.tileLayer(cfg.url, layerOpts);
 
     layer.on('tileload', () => {
       this.tileSuccesses += 1;
@@ -221,6 +270,12 @@ export class VerstaMap {
       this.tileErrors += 1;
       if (this.tileErrors >= 4 && this.tileSuccesses === 0) {
         this.fallbackTriggered = true;
+        // If proxied tiles failed (e.g. static host), retry direct public tiles first before offline grid.
+        if (this.useProxy) {
+          this.useProxy = false;
+          this.setBaseLayer(key, { force: true });
+          return;
+        }
         const nextLayer = key === 'osm' ? 'offline' : 'osm';
         this.setBaseLayer(nextLayer, { force: true });
         this.callbacks.onTileFallback?.({ from: key, to: nextLayer });
@@ -242,8 +297,8 @@ export class VerstaMap {
     waypoints.forEach((pt, idx) => {
       const label = getWaypointLabel(idx, total);
       const variant = getWaypointVariant(idx, total);
-      const marker = L.marker([pt.lat, pt.lon], {
-        icon: createPinIcon(label, variant),
+      const marker = this.L.marker([pt.lat, pt.lon], {
+        icon: createPinIcon(this.L, label, variant),
         draggable: true,
         keyboard: true,
       });
@@ -281,7 +336,7 @@ export class VerstaMap {
         ? '#1D4ED8'
         : '#0F172A';
 
-    const casing = L.geoJSON(route.geometry, {
+    const casing = this.L.geoJSON(route.geometry, {
       style: {
         color: '#FFFFFF',
         weight: 9,
@@ -292,7 +347,7 @@ export class VerstaMap {
       interactive: false,
     }).addTo(this.routeLayer);
 
-    L.geoJSON(route.geometry, {
+    this.L.geoJSON(route.geometry, {
       style: {
         color: primaryColor,
         weight: 5,
@@ -337,7 +392,7 @@ export class VerstaMap {
     this.userLayer.clearLayers();
 
     if (accuracy && accuracy < 5000) {
-      L.circle([lat, lon], {
+      this.L.circle([lat, lon], {
         radius: accuracy,
         color: '#2563EB',
         weight: 1,
@@ -346,14 +401,14 @@ export class VerstaMap {
       }).addTo(this.userLayer);
     }
 
-    const dotIcon = L.divIcon({
+    const dotIcon = this.L.divIcon({
       className: 'versta-user-wrapper',
       html: '<div class="versta-user-dot"></div>',
       iconSize: [18, 18],
       iconAnchor: [9, 9],
     });
 
-    const marker = L.marker([lat, lon], { icon: dotIcon }).addTo(this.userLayer);
+    const marker = this.L.marker([lat, lon], { icon: dotIcon }).addTo(this.userLayer);
     marker.bindPopup(popupText).openPopup();
     this.flyTo(lat, lon, 15);
   }
